@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     gemini_model: str = "gemini-3.8-flash"
     gemini_fallback_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: float = 15.0  # per attempt, so a stuck call falls back quickly
 
     # MCP server (Google Docs and Gmail, phase 4)
     mcp_url: str | None = None

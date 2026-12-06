@@ -1,5 +1,6 @@
 from desk.clients.base import (
     ProviderNotConfiguredError,
+    ProviderUnavailableError,
     RateLimitedError,
     UnredactedTextError,
 )
@@ -12,6 +13,7 @@ __all__ = [
     "GeminiClient",
     "GroqClient",
     "ProviderNotConfiguredError",
+    "ProviderUnavailableError",
     "RateLimitedError",
     "UnredactedTextError",
 ]

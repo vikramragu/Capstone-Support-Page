@@ -136,7 +136,7 @@ How to use it:
 | RV-06 | Footer missing or date wrong | Code adds the footer from the cited source's `as_of` or `last_checked`. |
 | RV-07 | Reply type with no factual claim (greeting, clarifying question, refusal) | Different rule set: no citation required for greetings and clarifying questions; refusals carry exactly one education link. |
 | RV-08 | Gemini says "advice" but the reply is plainly factual (false flag) | Reply is rewritten once; if flagged again, safe fallback and the flag shows in the queue. False flags are tracked in the reviewer's metrics. |
-| RV-09 | Gemini is over quota or down | **(decided 5 Dec 2026)** Fail closed. Code checks still run; replies that come straight from SQL facts (NAV, exit load, expense ratio) are sent; anything else gets the polite "busy" message. |
+| RV-09 | Gemini is over quota or down (both the main and the fallback model) | **(decided 5 Dec 2026)** The fallback model is tried first (on 429, 5xx or a 15-second timeout). If it also fails: fail closed. Code checks still run; replies that come straight from SQL facts (NAV, exit load, expense ratio) are sent; anything else gets the polite "busy" message. |
 | RV-10 | Model returns invalid JSON | Retry once; then the step fails safely (fallback reply). |
 | RV-11 | Streaming would show text before the reviewer has passed it | The UI streams progress steps only ("Checking fund facts…"); the reply text is shown after the reviewer passes it. |
 

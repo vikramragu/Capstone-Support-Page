@@ -14,6 +14,7 @@ import httpx
 
 from desk.clients.base import (
     ProviderNotConfiguredError,
+    ProviderUnavailableError,
     RateLimitedError,
     require_redacted,
     retry_after_seconds,
@@ -40,7 +41,7 @@ class GeminiClient:
         self._http = httpx.Client(
             base_url=self.s.gemini_base_url,
             headers={"x-goog-api-key": self.s.gemini_api_key.get_secret_value()},
-            timeout=self.s.http_timeout_seconds,
+            timeout=self.s.gemini_timeout_seconds,
             transport=transport,
         )
 
@@ -55,16 +56,33 @@ class GeminiClient:
         return self._http.post(f"/models/{model}:generateContent", json=payload)
 
     def generate(self, *, instructions: str, content: Redacted, json_output: bool = True) -> GeminiResult:
-        """Try the main model; on 429 try the fallback; if both are limited, raise
-        RateLimitedError so the caller can fail closed (edge case RV-09)."""
+        """Try the main model, then the fallback model.
+
+        The fallback is used when the main model is rate limited (429), overloaded
+        or failing (5xx, e.g. 503 "high demand", seen on 6 Dec 2026) or times out.
+        If both are unavailable, raise ProviderUnavailableError so the caller can
+        fail closed (edge case RV-09).
+        """
         content = require_redacted(content, "content")
         last_retry: float | None = None
+        reasons: list[str] = []
         for model, is_fallback in ((self.s.gemini_model, False), (self.s.gemini_fallback_model, True)):
             start = time.monotonic()
-            r = self._call(model, instructions, str(content), json_output)
+            try:
+                r = self._call(model, instructions, str(content), json_output)
+            except httpx.TimeoutException:
+                reasons.append(f"{model}: timeout")
+                continue
+            except httpx.TransportError as exc:
+                reasons.append(f"{model}: {type(exc).__name__}")
+                continue
             latency = int((time.monotonic() - start) * 1000)
             if r.status_code == 429:
                 last_retry = retry_after_seconds(r)
+                reasons.append(f"{model}: 429")
+                continue
+            if r.status_code >= 500:
+                reasons.append(f"{model}: {r.status_code}")
                 continue
             r.raise_for_status()
             body = r.json()
@@ -78,4 +96,6 @@ class GeminiClient:
                 latency_ms=latency,
                 used_fallback=is_fallback,
             )
-        raise RateLimitedError("gemini", last_retry)
+        if all(x.endswith(": 429") for x in reasons):
+            raise RateLimitedError("gemini", last_retry)
+        raise ProviderUnavailableError("gemini", reasons)

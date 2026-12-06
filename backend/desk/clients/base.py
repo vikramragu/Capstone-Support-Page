@@ -28,6 +28,15 @@ class ProviderNotConfiguredError(RuntimeError):
     pass
 
 
+class ProviderUnavailableError(RuntimeError):
+    """Every model of a provider failed (overloaded, erroring or timing out)."""
+
+    def __init__(self, provider: str, reasons: list[str]):
+        super().__init__(f"{provider} unavailable: {', '.join(reasons)}")
+        self.provider = provider
+        self.reasons = reasons
+
+
 def require_redacted(value: object, what: str = "text") -> Redacted:
     if not isinstance(value, Redacted):
         raise UnredactedTextError(

@@ -8,6 +8,7 @@ from desk.clients import (
     EmbeddingClient,
     GeminiClient,
     GroqClient,
+    ProviderUnavailableError,
     RateLimitedError,
     UnredactedTextError,
 )
@@ -136,3 +137,33 @@ def test_embeddings_reject_unredacted_and_check_dimensions():
     )
     with pytest.raises(RuntimeError, match="1024"):
         wrong.embed([redact_text("x")])
+
+
+def test_gemini_falls_back_on_503_and_timeout():
+    s = settings()
+
+    def overloaded(request):
+        if s.gemini_model in request.url.path:
+            return httpx.Response(503, json={"error": {"status": "UNAVAILABLE"}})
+        return gemini_ok(request)
+
+    result = GeminiClient(s, transport=httpx.MockTransport(overloaded)).generate(
+        instructions="review", content=redact_text("reply")
+    )
+    assert result.used_fallback
+
+    def slow_main(request):
+        if s.gemini_model in request.url.path:
+            raise httpx.ReadTimeout("timed out", request=request)
+        return gemini_ok(request)
+
+    result = GeminiClient(s, transport=httpx.MockTransport(slow_main)).generate(
+        instructions="review", content=redact_text("reply")
+    )
+    assert result.used_fallback
+
+
+def test_gemini_both_down_raises_unavailable():
+    client = GeminiClient(settings(), transport=httpx.MockTransport(lambda r: httpx.Response(503)))
+    with pytest.raises(ProviderUnavailableError):
+        client.generate(instructions="review", content=redact_text("reply"))

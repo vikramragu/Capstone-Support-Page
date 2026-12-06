@@ -38,7 +38,7 @@ The agents and their jobs are set in [problem-statement.md](problem-statement.md
 | Use | Provider |
 |---|---|
 | Agents (orchestrator, pulse, response, Agentic RAG) | Groq API |
-| Reviewer Agent | Google Gemini Flash, `gemini-3.8-flash` (decided 5 Dec 2026), so a different model family checks the work. Fallback if its free-tier limits are too tight: `gemini-3.5-flash-lite`. |
+| Reviewer Agent | Google Gemini Flash, `gemini-3.8-flash` (decided 5 Dec 2026), so a different model family checks the work. Fallback: `gemini-3.5-flash-lite`, used automatically when the main model is rate limited (429), overloaded or erroring (5xx) or takes longer than 15 seconds. On 6 Dec 2026 the main model returned 503 "high demand" while the fallback answered in about 0.5 seconds. |
 | Embeddings | Cloudflare Workers AI, `@cf/baai/bge-m3` |
 
 Every call to these three providers carries only text that has already been redacted.
@@ -320,7 +320,7 @@ Written 4 Dec 2026. Every token count below is an estimate. The provider limits 
 
 - Groq's page says the Developer (paid) plan gives higher limits. When a limit is hit, Groq returns HTTP 429 with a `retry-after` header, and cached tokens don't count toward limits.
 - On the Gemini free tier, content is used to improve Google's products, so only redacted text is ever sent (already our rule). Daily quotas reset at midnight Pacific time.
-- Gemini's daily limit isn't needed to size the system: the reviewer makes one call per question, and Groq allows only about 40 questions a day. If Gemini returns 429, the fallback model is used; if both are out, rule RV-09 applies (only database-fact replies are sent, everything else gets "busy").
+- Gemini's daily limit isn't needed to size the system: the reviewer makes one call per question, and Groq allows only about 40 questions a day. If the main Gemini model returns 429 or 5xx or times out, the fallback model is used; if both are out, rule RV-09 applies (only database-fact replies are sent, everything else gets "busy").
 - Use a separate Google AI Studio project for this capstone, so its limits aren't shared with other work on the same account.
 
 **What this means:**
