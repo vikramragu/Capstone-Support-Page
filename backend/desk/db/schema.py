@@ -382,6 +382,9 @@ replies = sa.Table(
         comment="sent_not_reviewed, approved, edited, rejected",
     ),
     sa.Column("edited_text", sa.Text),
+    sa.Column(
+        "version", sa.Integer, nullable=False, server_default="1", comment="Bumped on every staff action (RQ-01)"
+    ),
     sa.Column("reviewed_at", sa.DateTime(timezone=True)),
     sa.Column("is_eval", sa.Boolean, nullable=False, server_default=sa.false()),
     _created(),

@@ -38,7 +38,7 @@ The agents and their jobs are set in [problem-statement.md](problem-statement.md
 | Use | Provider |
 |---|---|
 | Agents (orchestrator, pulse, response, Agentic RAG) | Groq API |
-| Reviewer Agent | Google Gemini Flash, `gemini-3.8-flash` (decided 5 Dec 2026), so a different model family checks the work. Fallback: `gemini-3.5-flash-lite`, used automatically when the main model is rate limited (429), overloaded or erroring (5xx) or takes longer than 15 seconds. On 6 Dec 2026 the main model returned 503 "high demand" while the fallback answered in about 0.5 seconds. |
+| Reviewer Agent | Google Gemini Flash, `gemini-3.8-flash` (decided 5 Dec 2026), so a different model family checks the work. Fallback: `gemini-3.5-flash-lite`, used automatically when the main model is rate limited (429), overloaded or erroring (5xx) or takes longer than 15 seconds. After such a failure the main model is skipped for 10 minutes, so an overloaded main model doesn't add a 15-second wait to every review. On 6 Dec 2026 the main model returned 503 "high demand" while the fallback answered in about 0.5 seconds. |
 | Embeddings | Cloudflare Workers AI, `@cf/baai/bge-m3` |
 
 Every call to these three providers carries only text that has already been redacted.
@@ -153,7 +153,7 @@ Cleaning:
 - Chunk documents at 200 to 300 tokens with an 80-token overlap (a starting value, tuned by the retrieval evaluation), keeping page numbers.
 - Use one embedding model (Cloudflare Workers AI) for storing and searching.
 - Dedupe reviews by id. Hash help pages to skip unchanged ones.
-- Group investor questions that mean the same thing (by embedding similarity), so a question asked 5 times in a week reaches the pulse.
+- Group investor questions that mean the same thing (by embedding similarity of the orchestrator's plain-English search query, which maps rewordings and Hinglish to the same query), so a question asked 5 times in a week reaches the pulse. Phase 3 test: "How do I cancel my SIP?", "how to cancel sip on groww" and "sip band kaise kare" joined one group; "How do I start a SIP?" stayed separate.
 
 ## 7. Agentic RAG design
 
@@ -213,7 +213,7 @@ Sources marked excluded or low priority (for example the instant-credit withdraw
 
 ### 7.4 How it decides
 
-1. **Plan.** One LLM call picks the tools and their arguments from the intent and the question. For a question that isn't in plain English (for example Hinglish), the plan also writes an English search query: in phase 2 tests, Hinglish questions scored about 0.5 against the right help page and English ones 0.6 to 0.8. Simple fact questions (a fund plus a fact) skip the planning call and go straight to `resolve_fund` and then `get_fund_fact` or `get_nav`. This saves a call on the most common questions.
+1. **Plan.** The orchestrator's structured output is the plan (section 11.1): the route fixes the tools, and the same call writes an English search query, so Hinglish questions are searched in English (in phase 2 tests, Hinglish scored about 0.5 against the right help page and English 0.6 to 0.8). Fact questions (a fund plus a fact) go straight to `resolve_fund` and then `get_fund_fact` or `get_nav`. There is no separate planner call.
 2. **Canonical first.** `search_canonical` runs before any document search. A strong match is reused, and the search stops there.
 3. **Retrieve.** The planned tools run, in parallel where they don't depend on each other.
 4. **Check the evidence.** Two gates:
@@ -303,7 +303,7 @@ Written 4 Dec 2026. Every token count below is an estimate. The provider limits 
 | Embed ~150 help pages | Cloudflare (bge-m3) | ~75,000 | Once; then only changed pages |
 | Embed reviews for clustering (~1,000 a week) | Cloudflare | ~50,000 | Weekly |
 | Embed each question | Cloudflare | ~30 | Per question |
-| Answer one chat question (router, planner, evidence check, writer, reviewer) | Groq (+ Gemini for the reviewer) | ~6,000 to 7,000 in total | Per question |
+| Answer one chat question (measured 6 Dec 2026, phase 3) | Groq (+ Gemini for the reviewer) | Fact, refusal or clarifying question: about 810 (20b only). How-to: about 2,300 (20b) + 590 (120b) + 450 (Gemini) | Per question |
 | Weekly pulse and explainer | Groq | ~30,000 to 50,000 | Weekly |
 
 **The number of help pages does not drive LLM tokens.** Each question puts only the top 3 to 5 chunks (~1,000 to 1,500 tokens) into the prompt, however many pages are stored.
@@ -325,10 +325,10 @@ Written 4 Dec 2026. Every token count below is an estimate. The provider limits 
 
 **What this means:**
 
-- **Chat:** one question uses about 6,500 Groq tokens (about 4,500 on 120b, 2,000 on 20b). 120b's 200,000 tokens a day is the first limit reached, which allows **about 40 questions a day** and **1 to 2 a minute**. The reviewer on Gemini 3.8 Flash allows at most **5 questions a minute**; above that the fallback model (15 a minute) is used.
+- **Chat (measured in phase 3):** fact questions, refusals and clarifying questions use about 810 tokens, all on 20b (one orchestrator call; the reply is built by code). How-to questions use about 2,300 on 20b, 590 on 120b and 450 on Gemini. So 20b's 200,000 tokens a day is the first limit reached: about 240 fact questions or 85 how-to questions a day, **about 140 a day for a typical mix**. (The pre-build estimate of 6,500 tokens and 40 questions a day assumed a 120b planner and writer on every question; section 11.1 removed both for most questions.) Throughput: 30 requests a minute per model on Groq; the reviewer is limited to 5 a minute on Gemini 3.8 Flash and 15 on the fallback.
 - **Single-request size:** no request can exceed **8,000 tokens**, because that is 120b's per-minute limit. The weekly pulse therefore sends its cluster samples in **3 or 4 calls about a minute apart**, not one large call (section 10.3, rule 3).
-- **Pulse day:** the pulse and explainer use 30,000 to 50,000 of 120b's daily tokens, leaving room for about 30 chat questions that day.
-- **Evaluation:** 100 test questions need about 650,000 Groq tokens, more than 3 days of the free limit. Paid credits are allowed: switch Groq to the Developer plan before phase 6, or pace runs across days until then.
+- **Pulse day:** the pulse and explainer use 30,000 to 50,000 of 120b's daily tokens; chat uses little 120b, so this doesn't reduce chat capacity.
+- **Evaluation:** 100 test questions (a mix of facts and how-to) need about 140,000 tokens on 20b and 25,000 on 120b, so a full run fits in one day on the free plan. The phase 3 exit check (31 questions) ran several times on 6 Dec 2026 without hitting a daily limit; Groq's per-minute limit returned a few 429s, handled by the retry (PV-01).
 
 ### 10.3 Rules to save tokens
 
@@ -351,10 +351,66 @@ Written 4 Dec 2026. Every token count below is an estimate. The provider limits 
 8. **Back off on HTTP 429.** Wait for `retry-after`, then retry once. If it still fails, send a polite "busy, please try again shortly" message rather than queueing calls without limit.
 9. **Log tokens per agent for every question**, so the per-agent reports ([problem-statement.md](problem-statement.md), section 11) show which agent costs the most.
 
-## 11. Still to design
+## 11. Harness, evaluation and performance
 
-The requirements for these are in [problem-statement.md](problem-statement.md); their design sections will be added here:
+### 11.1 Agent harness and reliability (designed 6 Dec 2026, phase 3)
 
-- Evaluation and monitoring (problem-statement.md section 11)
-- Agent harness and reliability (section 12)
-- Performance and latency (section 13; the token side is covered in section 10 above)
+The harness is the code around the agents: it decides what runs, in what order, with which tools, for how long, and what happens when something fails. It covers [problem-statement.md](problem-statement.md) section 12.
+
+**Execution control: a fixed pipeline, not free agent loops.** Every message follows the same steps in code. Agents fill in decisions; they never choose the next step themselves.
+
+```text
+guard → orchestrator → route ─┬─ fact          → resolve_fund → get_fund_fact / get_nav → reply built by code
+                              ├─ how-to, charges, account-specific
+                              │                → canonical search → help search → evidence check (retry ≤ 2)
+                              │                → Customer Response Agent writes → Reviewer (code + Gemini)
+                              ├─ advice, returns, comparison → refusal built by code + education link
+                              ├─ ambiguous, fund or fact missing → clarifying question built by code
+                              └─ greeting, about the bot, off-topic, out of scope → short reply built by code
+→ reviewer code checks (every reply) → save reply → send
+```
+
+**Which steps use an LLM** (to stay inside about 40 questions a day on Groq's free plan, section 10.2):
+
+| Step | Model | When |
+|---|---|---|
+| Orchestrator: intent, funds, facts, plan and option, an English search query | `gpt-oss-20b`, JSON, low reasoning effort | Every message that passes the guard |
+| Evidence check (sufficiency gate), with a rewritten query for the retry | `gpt-oss-20b`, JSON | How-to, charges and account-specific questions |
+| Customer Response Agent | `gpt-oss-120b`, JSON | Only when the answer has to be written from help-page or explainer text |
+| Reviewer LLM check | Gemini (fallback model on 429, 5xx or a 15-second timeout) | Every reply the Customer Response Agent wrote |
+
+- **No separate planner call.** The orchestrator's structured output is the plan: the route fixes the tools, and the English search query is written in the same call (this also covers Hinglish, section 7.4). The query for a retry comes from the evidence check. This saves one 120b call per question.
+- **Replies built by code.** Fund-fact replies are filled from the database row (value, source link, date), as are refusals, clarifying questions, "not covered" and short greetings. They contain only database values, so the reviewer's code checks are enough, with no Gemini call. This is rule 1 of section 10.3 and gives the RV-09 behaviour: if Gemini is down, fact replies still go out.
+
+**Tool access per agent.** An agent can only call the tools listed for it; the harness rejects any other call.
+
+| Agent | Tools |
+|---|---|
+| Orchestrator | None (classifies only) |
+| Agentic RAG | `resolve_fund`, `get_fund_fact`, `get_nav`, `get_platform_charge`, `search_canonical`, `search_chunks` |
+| Customer Response Agent | None: it receives evidence items only |
+| Reviewer Agent | None: it receives the reply and its evidence |
+
+**Context passed between agents.** Only redacted text and structured JSON. The session context is the previous question in the same session (redacted) and the fund it resolved to, for follow-ups such as "and its exit load?" (RT-18). Evidence is passed to models as quoted data with ids (E1, E2, …), never as instructions (RG-11).
+
+**Budgets and timeouts (per question).** At most 3 retrieval rounds, 6 tool calls and 30 seconds in total; 20 seconds per Groq call and 15 seconds per Gemini attempt. When a budget runs out the reply is "not covered", never a guess (RG-06).
+
+**Retries and failure handling.**
+
+| Failure | What happens |
+|---|---|
+| Model returns invalid JSON or the wrong shape | Retry once; then that step fails safely (RV-10) |
+| Groq 429 | Wait for `retry-after` if it is 8 seconds or less and retry once; otherwise the polite "busy" reply (PV-01). No silent switch between 120b and 20b (PV-03) |
+| Gemini 429, 5xx or timeout | Fallback model; if that fails too, written replies get "busy" and are flagged; code-built replies are still sent (RV-09) |
+| Reviewer finds a problem | The writer rewrites once with the reviewer's issues; if it fails again, the safe fallback is sent and the reply is flagged at the top of the queue |
+| Qdrant or the embedding API is down | Fact questions still work from Postgres; search questions get "can't search right now" (RG-08, RG-09) |
+| Postgres is down | "Service unavailable"; nothing is saved (RG-10) |
+
+**Monitoring.** Every step writes one `agent_runs` row: agent, step, model, redacted input, tools and arguments, evidence ids, gate results, tokens in and out, latency and status (ok, retry, error, rate limited). Jobs write `job_runs`. These feed the per-agent reports in phase 6.
+
+**Testing each agent in isolation.** Each agent is a function with typed input and output. Unit tests run it with a fake model client that returns fixed JSON, so routing, retries, budgets, fail-closed behaviour and the reviewer's code checks are tested without network calls. A separate check script sends real questions through the whole pipeline, tagged as evaluation traffic (RQ-08), for the phase 3 exit check.
+
+### 11.2 Still to design
+
+- Evaluation and monitoring ([problem-statement.md](problem-statement.md) section 11): phase 6.
+- Performance and latency (section 13; the token side is covered in section 10 above): phase 8.

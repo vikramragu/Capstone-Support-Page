@@ -55,6 +55,21 @@ class Settings(BaseSettings):
 
     http_timeout_seconds: float = 30.0
 
+    # Chat guard (edge cases IN-02 to IN-04; starting values)
+    chat_max_chars: int = 1000
+    chat_per_minute: int = 8
+    chat_per_day: int = 60
+    repeat_window_seconds: int = 60
+    login_per_minute: int = 5
+
+    # Agentic RAG (architecture.md 7.4 and 11.1; thresholds from phase 2 tests)
+    help_score_threshold: float = 0.55
+    canonical_score_threshold: float = 0.85
+    question_group_threshold: float = 0.85
+    question_budget_seconds: float = 30.0
+    groq_timeout_seconds: float = 20.0
+    max_retry_after_seconds: float = 8.0
+
 
 @lru_cache
 def get_settings() -> Settings:

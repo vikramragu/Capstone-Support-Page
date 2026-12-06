@@ -60,6 +60,7 @@ How to use it:
 | RT-09 | Specific stock or IPO details (price, GMP, allotment odds) | "Not covered". |
 | RT-10 | Stock or IPO how-to ("How do I apply for an IPO?") | Answered from the Groww help page. |
 | RT-11 | "What are the charges?" | One clarifying question: fund charges or Groww charges? |
+| RT-11a | "When will my withdrawal reach my bank?" without saying which kind | One clarifying question: withdrawing from the Groww balance (stocks and F&O, up to 1 working day) or redeeming a mutual fund (a few working days, by fund type)? Groww's help pages use "withdraw" for both. **(Decided 6 Dec 2026.)** |
 | RT-12 | Fund named without a fact: "Tell me about HDFC Flexi Cap" | Short factual overview from the Groww scheme facts (objective, category, risk level) with one citation, or ask what they want to know. No returns. |
 | RT-13 | Fact named without a fund: "What is the exit load?" | Ask which fund. |
 | RT-14 | Account-specific: "Where is my money?", "My SIP failed", "Why was my KYC rejected?" | How-to help from Groww pages, plus "we can't see your account"; point to Groww support for account issues. |
@@ -103,7 +104,7 @@ How to use it:
 | DF-12 | A Groww page is missing one field (e.g. no benchmark) | That fact is "not covered" for that scheme; the other facts are still served; flagged for staff. |
 | DF-13 | Exit load with several slabs (e.g. the Liquid Fund's daily graded load, or "units in excess of 15%") | Stored and quoted as written by Groww, not simplified. If it doesn't fit in 3 sentences, give the main rule and link the source. |
 | DF-14 | Help page removed (404) or moved | Marked inactive, removed from Qdrant; trusted answers citing it are flagged for review. |
-| DF-15 | Two help pages disagree (e.g. withdrawal timing) | The page with higher `source_priority` is cited; the other is in `source_excluded`. |
+| DF-15 | Two help pages disagree (e.g. withdrawal timing) | The page with higher `source_priority` is cited; the other is in `source_excluded`. Applied 6 Dec 2026: the "up to 2 working days" withdrawal page is excluded; replies say "up to 1 working day" (research.md 2D). |
 | DF-16 | Groww pricing page changes a charge | New value stored with `last_checked`; explainers and trusted answers citing the old value are flagged. |
 | DF-17 | Job fails half-way | Each job writes in a transaction or by upsert; rerunning completes it without duplicates. |
 | DF-18 | Two runs of the same job overlap | A lock prevents the second run from starting. |

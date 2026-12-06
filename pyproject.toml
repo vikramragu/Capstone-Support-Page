@@ -44,5 +44,15 @@ extend-exclude = ["backend/migrations/versions"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
+[tool.ruff.lint.per-file-ignores]
+# Prompts are long natural-language strings; generic helpers keep TypeVar for readability.
+"backend/desk/agents/*.py" = ["E501", "UP047"]
+"backend/tests/*.py" = ["E501"]  # long sample sentences
+"jobs/check_*.py" = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares dependencies in argument defaults by design.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["desk", "jobs"]

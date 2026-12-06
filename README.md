@@ -54,6 +54,18 @@ Every run is recorded in the `job_runs` table (ok, partial or failed). Jobs are 
 
 Postgres runs on port **5433** locally, because 5432 is often taken by other projects. Both ports are bound to 127.0.0.1 only.
 
+## API (phase 3)
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /chat` | Anyone (or staff only if `CHAT_PUBLIC=false`) | Ask a question. Streams progress steps by server-sent events, then the reviewed reply |
+| `GET /chat/sessions/{session_id}/replies` | Same | Staff corrections or withdrawals for an open chat |
+| `POST /staff/login` | Staff | Shared password from `STAFF_PASSWORD`; returns a token valid for 12 hours |
+| `GET /staff/queue` | Staff | Review queue, flagged replies first, paged |
+| `POST /staff/replies/{id}/approve`, `/edit`, `/reject` | Staff | Each needs the reply's current `version`; approved and edited replies become trusted answers |
+
+Set `STAFF_PASSWORD` (and `STAFF_TOKEN_SECRET`) in `.env` before signing in. Run the phase 3 exit check with real models: `uv run python -m jobs.check_phase3`.
+
 ## Rules that the code enforces
 
 - Every piece of user text passes the PII guard (`desk.guard.redact`) first. The Groq, Gemini, Cloudflare and Qdrant clients accept only redacted text and raise `UnredactedTextError` otherwise.

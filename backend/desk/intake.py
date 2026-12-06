@@ -9,7 +9,8 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 
@@ -28,8 +29,13 @@ class AcceptedQuestion:
     pii_types: list[str]
 
 
-def week_start(d: date) -> date:
-    """Monday of the week (weeks run Monday to Sunday, edge case RQG-04)."""
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def week_start(when: date | datetime) -> date:
+    """Monday of the week in IST (weeks run Monday to Sunday, edge case RQG-04)."""
+    d = when.astimezone(IST).date() if isinstance(when, datetime) and when.tzinfo else when
+    d = d.date() if isinstance(d, datetime) else d
     return d - timedelta(days=d.weekday())
 
 
@@ -70,7 +76,7 @@ def accept_question(
                     id=qid,
                     vector=vector,
                     text=text,
-                    payload={"week_start": week_start(date.today()).isoformat(), "is_tap": is_tap},
+                    payload={"week_start": week_start(datetime.now(IST)).isoformat(), "is_tap": is_tap},
                 )
             ],
         )

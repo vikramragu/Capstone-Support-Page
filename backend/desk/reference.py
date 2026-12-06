@@ -93,7 +93,14 @@ _INSTANT_CREDIT_PAGE = (
     "https://groww.in/help/payments/payments/"
     "money-has-been-deducted-from-my-groww-balance-but-i-havent-received-it-in-my-bank-account-2"
 )
+_TWO_DAY_WITHDRAWAL_PAGE = (
+    "https://groww.in/help/payments/payments/how-do-i-check-the-withdrawal-request-in-my-bank-account-1"
+)
 EXCLUDED_SOURCES: dict[str, str] = {
+    _TWO_DAY_WITHDRAWAL_PAGE: (
+        "Says 'up to 2 working days', which conflicts with Groww's main withdrawal page and the tracking page "
+        "('up to 1 working day'). Decided 6 Dec 2026: keep 'up to 1 working day'; this page is not cited."
+    ),
     _INSTANT_CREDIT_PAGE: (
         "Instant-credit withdrawal page conflicts with 'up to 1 working day'; lower priority, not cited."
     ),

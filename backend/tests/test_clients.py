@@ -19,6 +19,15 @@ from desk.guard import redact_text
 PAN = "ABCPE1234F"
 
 
+@pytest.fixture(autouse=True)
+def _reset_gemini_cooldown():
+    import desk.clients.gemini as g
+
+    g._main_failed_at = None
+    yield
+    g._main_failed_at = None
+
+
 def settings() -> Settings:
     return Settings(
         _env_file=None,

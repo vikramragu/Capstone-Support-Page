@@ -33,6 +33,12 @@ class GeminiResult:
     used_fallback: bool
 
 
+# After the main model fails, skip it for this long and go straight to the fallback,
+# so an overloaded main model doesn't add a 15-second wait to every review.
+MAIN_MODEL_COOLDOWN_SECONDS = 600
+_main_failed_at: float | None = None
+
+
 class GeminiClient:
     def __init__(self, settings: Settings | None = None, transport: httpx.BaseTransport | None = None):
         self.s = settings or get_settings()
@@ -63,28 +69,42 @@ class GeminiClient:
         If both are unavailable, raise ProviderUnavailableError so the caller can
         fail closed (edge case RV-09).
         """
+        global _main_failed_at
         content = require_redacted(content, "content")
         last_retry: float | None = None
         reasons: list[str] = []
-        for model, is_fallback in ((self.s.gemini_model, False), (self.s.gemini_fallback_model, True)):
+        models_to_try = [(self.s.gemini_model, False), (self.s.gemini_fallback_model, True)]
+        if _main_failed_at is not None and time.monotonic() - _main_failed_at < MAIN_MODEL_COOLDOWN_SECONDS:
+            models_to_try = models_to_try[1:]  # main model is cooling down
+        for model, is_fallback in models_to_try:
             start = time.monotonic()
             try:
                 r = self._call(model, instructions, str(content), json_output)
             except httpx.TimeoutException:
                 reasons.append(f"{model}: timeout")
+                if not is_fallback:
+                    _main_failed_at = time.monotonic()
                 continue
             except httpx.TransportError as exc:
                 reasons.append(f"{model}: {type(exc).__name__}")
+                if not is_fallback:
+                    _main_failed_at = time.monotonic()
                 continue
             latency = int((time.monotonic() - start) * 1000)
             if r.status_code == 429:
                 last_retry = retry_after_seconds(r)
                 reasons.append(f"{model}: 429")
+                if not is_fallback:
+                    _main_failed_at = time.monotonic()
                 continue
             if r.status_code >= 500:
                 reasons.append(f"{model}: {r.status_code}")
+                if not is_fallback:
+                    _main_failed_at = time.monotonic()
                 continue
             r.raise_for_status()
+            if not is_fallback:
+                _main_failed_at = None  # main model is healthy again
             body = r.json()
             parts = body["candidates"][0]["content"]["parts"]
             usage = body.get("usageMetadata") or {}

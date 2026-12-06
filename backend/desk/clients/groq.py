@@ -36,7 +36,7 @@ class GroqClient:
         self._http = httpx.Client(
             base_url=self.s.groq_base_url,
             headers={"Authorization": f"Bearer {self.s.groq_api_key.get_secret_value()}"},
-            timeout=self.s.http_timeout_seconds,
+            timeout=self.s.groq_timeout_seconds,
             transport=transport,
         )
 
@@ -49,6 +49,7 @@ class GroqClient:
         response_format: dict[str, Any] | None = None,
         max_tokens: int | None = None,
         temperature: float = 0.0,
+        reasoning_effort: str | None = "low",
     ) -> ChatResult:
         """One call: our fixed ``instructions`` plus redacted ``content``."""
         content = require_redacted(content, "content")
@@ -64,6 +65,9 @@ class GroqClient:
             payload["response_format"] = response_format
         if max_tokens:
             payload["max_tokens"] = max_tokens
+        if reasoning_effort:  # gpt-oss models: "low" cut output tokens by more than half in tests
+            payload["reasoning_effort"] = reasoning_effort
+            payload["reasoning_format"] = "hidden"
 
         start = time.monotonic()
         r = self._http.post("/chat/completions", json=payload)

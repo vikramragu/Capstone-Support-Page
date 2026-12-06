@@ -152,6 +152,23 @@ What changed while building it:
 - Messages with PAN, Aadhaar, account number or OTP are redacted, and nothing sensitive appears in logs or `agent_runs`.
 - Editing, approving or rejecting one reply leaves every other reply unchanged (state diff).
 
+**Status: done 6 Dec 2026.** `uv run python -m jobs.check_phase3` passes 31 of 31 with real models (tagged as evaluation traffic), and 130 tests pass (`uv run pytest`).
+
+| Check | Result |
+|---|---|
+| Fact questions on all 20 schemes | 20/20: the exact database value, the right source link (AMFI or the Groww scheme page) and its date; about 0.5 s and one model call each |
+| "Which fund is better: HDFC Mid-cap or Small-cap?" | Refused with the AMFI education link |
+| Outside the sources | "Not covered", naming what was searched (asset allocation, SBI Small Cap) |
+| "What are the charges?" | The clarifying question |
+| PAN, Aadhaar, account number, OTP | Redacted; none found in questions, `agent_runs` or logs; the reply shows a notice |
+| Edit, approve, reject | Each changes only its own reply (state-diff tests in `backend/tests/test_pipeline.py`); version conflicts return 409; edits with PII or 4 sentences are refused |
+
+What changed while building it (all recorded in architecture.md):
+- **No separate planner call, and code-built replies** for facts, refusals, clarifying questions and "not covered" (architecture.md 11.1). Measured: about 810 tokens for a fact question and 3,300 for a how-to question, so about 140 questions a day fit in the free plan (architecture.md 10.2).
+- **Question groups use the orchestrator's English query**, so rewordings and Hinglish group together (architecture.md 6).
+- **Gemini circuit breaker:** the main model returned 503 or timed out all day, so after a failure it is skipped for 10 minutes (architecture.md 2).
+- Bugs found by the real runs and fixed: the model sometimes returns `null` for optional fields (now treated as "not given"); fund names such as "Multi Asset Allocation" were mistaken for detail questions; a bare "what are the charges?" after a fund question was guessed as Groww charges.
+
 ---
 
 ## Phase 4: Weekly loop
@@ -238,7 +255,7 @@ What changed while building it:
    | All | Tokens, latency, failures and 429s |
 
 5. **Retrieval tuning:** test chunk overlap (0, 40, 80) and the score threshold on the how-to questions (help articles); fact questions are SQL lookups and need no tuning. Keep the best.
-6. **Continuous evaluation:** a small scheduled run, plus metrics computed from live traffic in `agent_runs`. A full run of 100 questions needs about 650,000 Groq tokens, more than 3 days of the free plan, so switch Groq to the Developer (paid) plan before this phase, or spread runs over days (architecture.md 10.2).
+6. **Continuous evaluation:** a small scheduled run, plus metrics computed from live traffic in `agent_runs`. A full run of 100 questions needs about 140,000 tokens on 20b (measured in phase 3), which fits in one day on the free plan; switch Groq to the Developer (paid) plan only if runs grow (architecture.md 10.2).
 7. **Reports:** per-agent report pages in the staff area, with a trend over runs.
 
 **Produces:** `evals/` sets and runner, stored results, report pages.
