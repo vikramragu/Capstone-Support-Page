@@ -40,6 +40,7 @@ schemes = sa.Table(
     metadata,
     sa.Column("scheme_code", sa.Integer, primary_key=True, comment="AMFI code, Direct Plan Growth Option"),
     sa.Column("name", sa.Text, nullable=False),
+    sa.Column("amfi_name", sa.Text, nullable=False, comment="Exact scheme name in AMFI's NAV and TER files"),
     sa.Column("category", sa.Text, nullable=False),
     sa.Column(
         "aliases",
@@ -65,6 +66,25 @@ nav_latest = sa.Table(
     sa.Column("nav_date", sa.Date, nullable=False),
     sa.Column("source_url", sa.Text, nullable=False),
     sa.Column("last_checked", sa.DateTime(timezone=True), nullable=False),
+    sa.Column(
+        "status", sa.Text, nullable=False, server_default="live", comment="live or flagged (Groww vs AMFI mismatch)"
+    ),
+)
+
+ter_daily = sa.Table(
+    "ter_daily",
+    metadata,
+    sa.Column("scheme_code", sa.Integer, sa.ForeignKey("schemes.scheme_code"), primary_key=True),
+    sa.Column("ter_date", sa.Date, primary_key=True),
+    sa.Column("plan", sa.Text, primary_key=True, comment="direct or regular"),
+    sa.Column("base", sa.Numeric(8, 4)),
+    sa.Column("brokerage", sa.Numeric(8, 4)),
+    sa.Column("transaction_cost", sa.Numeric(8, 4)),
+    sa.Column("statutory_levies", sa.Numeric(8, 4)),
+    sa.Column("total", sa.Numeric(8, 4), nullable=False),
+    sa.Column("source_url", sa.Text, nullable=False),
+    sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False),
+    comment="AMFI daily TER, kept so Groww's value can be checked against AMFI for the same date",
 )
 
 fund_facts = sa.Table(
@@ -141,6 +161,7 @@ help_articles = sa.Table(
     sa.Column("url", sa.Text, nullable=False, unique=True),
     sa.Column("title", sa.Text, nullable=False),
     sa.Column("section", sa.Text, comment="From the URL path, e.g. mutual-funds"),
+    sa.Column("category", sa.Text, comment="Help Center category, e.g. mf-sip; MOSTASKEDFAQ marks Most Asked"),
     sa.Column("kind", sa.Text, nullable=False, server_default="help", comment="help or pricing"),
     sa.Column("body_text", sa.Text, nullable=False),
     sa.Column("content_hash", sa.Text, nullable=False),
@@ -265,6 +286,7 @@ explainers = sa.Table(
         comment="draft, pending_approval, approved, rejected, stale",
     ),
     sa.Column("approved_at", sa.DateTime(timezone=True)),
+    sa.Column("indexed_at", sa.DateTime(timezone=True), comment="Set by the Qdrant indexer"),
     _created(),
 )
 
@@ -331,6 +353,7 @@ questions = sa.Table(
         "is_tap", sa.Boolean, nullable=False, server_default=sa.false(), comment="Came from a suggested-question chip"
     ),
     sa.Column("is_eval", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("indexed_at", sa.DateTime(timezone=True), comment="Set by the Qdrant indexer"),
     _created(),
 )
 
@@ -376,6 +399,7 @@ trusted_answers = sa.Table(
     sa.Column("evidence_ids", JSONB, nullable=False, server_default="[]"),
     sa.Column("status", sa.Text, nullable=False, server_default="active", comment="active or stale"),
     sa.Column("approved_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    sa.Column("indexed_at", sa.DateTime(timezone=True), comment="Set by the Qdrant indexer"),
 )
 
 suggested_questions = sa.Table(
@@ -446,4 +470,22 @@ eval_results = sa.Table(
     sa.Column("passed", sa.Boolean, nullable=False),
     sa.Column("metrics", JSONB, nullable=False, server_default="{}"),
     sa.Column("details", JSONB, nullable=False, server_default="{}"),
+)
+
+job_runs = sa.Table(
+    "job_runs",
+    metadata,
+    sa.Column("id", sa.BigInteger, sa.Identity(), primary_key=True),
+    sa.Column("job", sa.Text, nullable=False),
+    sa.Column("started_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    sa.Column("finished_at", sa.DateTime(timezone=True)),
+    sa.Column(
+        "status",
+        sa.Text,
+        nullable=False,
+        server_default="running",
+        comment="running, ok, partial (some items failed) or failed (nothing stored)",
+    ),
+    sa.Column("summary", JSONB, nullable=False, server_default="{}"),
+    sa.Column("error", sa.Text, comment="Redacted error text; staff see failed and partial runs"),
 )

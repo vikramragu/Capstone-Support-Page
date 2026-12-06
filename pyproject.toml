@@ -13,6 +13,8 @@ dependencies = [
     "alembic>=1.14",
     "httpx>=0.28",
     "qdrant-client>=1.12",
+    "openpyxl>=3.1",
+    "google-play-scraper>=1.2.7",
 ]
 
 [dependency-groups]
@@ -41,3 +43,6 @@ extend-exclude = ["backend/migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["desk", "jobs"]

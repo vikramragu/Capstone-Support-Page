@@ -213,7 +213,7 @@ Sources marked excluded or low priority (for example the instant-credit withdraw
 
 ### 7.4 How it decides
 
-1. **Plan.** One LLM call picks the tools and their arguments from the intent and the question. Simple fact questions (a fund plus a fact) skip the planning call and go straight to `resolve_fund` and then `get_fund_fact` or `get_nav`. This saves a call on the most common questions.
+1. **Plan.** One LLM call picks the tools and their arguments from the intent and the question. For a question that isn't in plain English (for example Hinglish), the plan also writes an English search query: in phase 2 tests, Hinglish questions scored about 0.5 against the right help page and English ones 0.6 to 0.8. Simple fact questions (a fund plus a fact) skip the planning call and go straight to `resolve_fund` and then `get_fund_fact` or `get_nav`. This saves a call on the most common questions.
 2. **Canonical first.** `search_canonical` runs before any document search. A strong match is reused, and the search stops there.
 3. **Retrieve.** The planned tools run, in parallel where they don't depend on each other.
 4. **Check the evidence.** Two gates:

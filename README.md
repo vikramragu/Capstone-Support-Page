@@ -32,6 +32,26 @@ uv run pytest                                                        # all tests
 uv run uvicorn desk.api.main:app --reload                            # API on http://127.0.0.1:8000/health
 ```
 
+## Load the data (phase 2)
+
+```bash
+uv run python -m jobs.run_all          # every job in order (first load takes about 10 minutes)
+uv run python -m jobs.check_phase2     # coverage, flagged facts, review PII, and a data snapshot
+```
+
+| Job | Source | Schedule |
+|---|---|---|
+| `jobs.seed` | The 20 schemes, excluded pages, education links | Once (safe to rerun) |
+| `jobs.nav` | AMFI NAV file | Daily |
+| `jobs.ter` | AMFI expense ratio data | Weekly |
+| `jobs.groww_facts` | Groww scheme pages (checked against AMFI) | Weekly |
+| `jobs.pricing` | Groww pricing pages | Weekly |
+| `jobs.help_pages` | Groww Help Center (chosen topics) | Weekly |
+| `jobs.reviews` | Play Store reviews | Weekly, before the pulse |
+| `jobs.indexer` | New questions, trusted answers, approved explainers → Qdrant | Every few minutes |
+
+Every run is recorded in the `job_runs` table (ok, partial or failed). Jobs are safe to run twice.
+
 Postgres runs on port **5433** locally, because 5432 is often taken by other projects. Both ports are bound to 127.0.0.1 only.
 
 ## Rules that the code enforces

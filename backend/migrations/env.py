@@ -4,6 +4,7 @@ from logging.config import fileConfig
 
 import sqlalchemy as sa
 from alembic import context
+
 from desk.config import get_settings
 from desk.db.schema import metadata
 

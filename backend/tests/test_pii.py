@@ -4,6 +4,7 @@ All identifiers below are made up for testing.
 """
 
 import pytest
+
 from desk.guard import Redacted, redact, redact_text
 
 # --- must be redacted ------------------------------------------------------------

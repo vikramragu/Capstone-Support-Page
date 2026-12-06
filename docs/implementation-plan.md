@@ -104,6 +104,22 @@ Phases 3 and 4 can run side by side once phase 2 is done. Phase 5 can start agai
 - Running any job twice changes nothing the second time.
 - No reviewer names or PII in `reviews`.
 
+**Status: done 6 Dec 2026.** All four exit checks pass (`uv run python -m jobs.check_phase2`):
+
+| Check | Result |
+|---|---|
+| Coverage of the 20 schemes | NAV (80 rows: every plan and option), expense ratio (AMFI, 1,240 daily rows), exit load, minimum SIP and 6 more Groww facts, each with a source link |
+| Groww vs AMFI | All 40 checks match (NAV and expense ratio, same date) |
+| Flagged facts | 1: HDFC Multi Asset Allocation's benchmark "Groww Equity Hybrid" (not an official name) |
+| Run twice | Every table identical on the second run (one new Play Store review arrived in between) |
+| Reviews | 3,279 stored (4 weeks), no names or images, no PII left after redaction |
+| Help and pricing | 168 help pages and 3 pricing pages (74 charges), 183 chunks in both Postgres and Qdrant |
+
+What changed while building it:
+- **Help pages are chosen in topic order.** There were 301 candidates for 180 places; keyword pages are ranked by topic (withdrawals and redemptions first), so the main withdrawal pages are included. 12 to 16 pages listed in Groww's sitemap serve an empty answer and are treated as removed.
+- **New tables:** `job_runs` (every run's status and problems, for the staff area), `ter_daily` (AMFI's daily expense ratio, so Groww is checked for the same date), and `help_chunks`.
+- **Retrieval note for phase 3:** English questions score 0.6 to 0.8 against the right help page; Hinglish scores about 0.5 and an advice question about 0.44. So the Agentic RAG rewrites non-English questions into plain English before searching (architecture.md 7.4).
+
 ---
 
 ## Phase 3: Response loop

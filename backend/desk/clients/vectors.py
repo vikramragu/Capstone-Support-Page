@@ -26,11 +26,11 @@ def upsert(client: QdrantClient, collection: str, points: list[VectorPoint]) -> 
     """Write points. Only jobs (admin key) can do this; the backend's key is read-only."""
     structs = []
     for p in points:
+        # The indexed text must pass the PII guard. Other payload fields are our own
+        # metadata (ids, URLs, titles of public pages), never visitor text.
         text = require_redacted(p.text, "point text")
-        for k, v in p.payload.items():
-            if isinstance(v, str) and k != TEXT_FIELD and not isinstance(v, Redacted) and len(v) > 64:
-                # Long free-text payload fields must also pass the guard.
-                require_redacted(v, f"payload field {k!r}")
+        if TEXT_FIELD in p.payload:
+            raise ValueError(f"payload must not set {TEXT_FIELD!r}; pass it as VectorPoint.text")
         structs.append(
             models.PointStruct(
                 id=str(p.id) if isinstance(p.id, uuid.UUID) else p.id,

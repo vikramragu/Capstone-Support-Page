@@ -12,6 +12,9 @@ import uuid
 import httpx
 import pytest
 import sqlalchemy as sa
+from fastapi.testclient import TestClient
+from qdrant_client import models
+
 from desk.clients import EmbeddingClient
 from desk.clients.vectors import VectorPoint, upsert
 from desk.config import Settings, get_settings
@@ -21,8 +24,6 @@ from desk.guard import redact_text
 from desk.guard.logging_filter import PIIRedactingFilter
 from desk.intake import accept_question
 from desk.vector import admin_client, read_only_client
-from fastapi.testclient import TestClient
-from qdrant_client import models
 
 pytestmark = pytest.mark.integration
 
