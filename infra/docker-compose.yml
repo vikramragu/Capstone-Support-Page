@@ -1,0 +1,37 @@
+# Local stack for development: Postgres and Qdrant, the same images as production.
+# Start from the project root:   docker compose -f infra/docker-compose.yml --env-file .env up -d
+# Ports are bound to 127.0.0.1 only, so nothing is reachable from your network.
+
+name: support-desk
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-desk}
+      POSTGRES_DB: desk
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U desk -d desk"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      # Two keys, as in production: admin (jobs) and read-only (backend).
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY in .env}
+      QDRANT__SERVICE__READ_ONLY_API_KEY: ${QDRANT_READ_ONLY_API_KEY:?set QDRANT_READ_ONLY_API_KEY in .env}
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  pgdata:
+  qdrant_storage:

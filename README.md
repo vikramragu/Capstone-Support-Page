@@ -1,0 +1,41 @@
+# Investment Support Desk (AGB C8 capstone)
+
+A multi-agent system with Agentic RAG for Groww: a weekly loop (Play Store reviews → themes → pulse and explainer → approval → Google Docs and Gmail) and a response loop (investor questions → cited, compliance-checked replies).
+
+- What we are building: [docs/problem-statement.md](docs/problem-statement.md)
+- How it is built: [docs/architecture.md](docs/architecture.md)
+- Build plan: [docs/implementation-plan.md](docs/implementation-plan.md)
+- Edge cases: [docs/edge-case.md](docs/edge-case.md)
+
+## Layout
+
+| Folder | What |
+|---|---|
+| `backend/desk/` | Shared Python package: settings, PII guard, database schema, clients, API |
+| `backend/migrations/` | Database migrations (Alembic) |
+| `backend/tests/` | Tests |
+| `jobs/` | Scheduled and one-off jobs (`uv run python -m jobs.<name>`) |
+| `evals/` | Evaluation sets and runner (phase 6) |
+| `frontend/` | React app for Cloudflare Pages (phase 5) |
+| `infra/` | Local Docker stack (Postgres and Qdrant) |
+
+## Run locally
+
+Needs Docker Desktop (running), [uv](https://docs.astral.sh/uv/) and a filled-in `.env` (copy `.env.example`; never commit `.env`).
+
+```bash
+uv sync                                                              # install Python dependencies
+docker compose -f infra/docker-compose.yml --env-file .env up -d     # Postgres (port 5433) and Qdrant (port 6333)
+uv run alembic upgrade head                                          # create or update the tables
+uv run python -m jobs.setup_qdrant                                   # create the Qdrant collections
+uv run pytest                                                        # all tests (integration tests need the stack)
+uv run uvicorn desk.api.main:app --reload                            # API on http://127.0.0.1:8000/health
+```
+
+Postgres runs on port **5433** locally, because 5432 is often taken by other projects. Both ports are bound to 127.0.0.1 only.
+
+## Rules that the code enforces
+
+- Every piece of user text passes the PII guard (`desk.guard.redact`) first. The Groq, Gemini, Cloudflare and Qdrant clients accept only redacted text and raise `UnredactedTextError` otherwise.
+- Every log record is redacted, including tracebacks and library logs.
+- The backend uses Qdrant's read-only key; only jobs use the admin key.

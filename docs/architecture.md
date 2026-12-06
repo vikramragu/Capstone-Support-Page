@@ -1,0 +1,360 @@
+# architecture.md: How the Investment Support Desk is built
+
+Based on [problem-statement.md](problem-statement.md). Detail on sources, storage and hosting lives in [research.md](research.md), [data-storage-and-retrieval.md](data-storage-and-retrieval.md) and [context.md](context.md). Created 5 Dec 2026.
+
+---
+
+## 1. Overview
+
+```text
+Browser
+  ├─ Ask the Agent (public)  ─┐
+  └─ Staff area (sign-in)    ─┤   React app on Cloudflare Pages
+                               ▼
+                 FastAPI backend on Railway (runs the agents)
+                   ├─ Postgres          exact facts and records (source of truth)
+                   ├─ Qdrant            vectors, read-only key
+                   ├─ Groq              orchestrator, response, Agentic RAG, pulse agents
+                   ├─ Gemini            reviewer agent
+                   ├─ Cloudflare AI     embeddings (bge-m3)
+                   └─ MCP server        Google Docs and Gmail drafts, only after approval
+
+Railway cron jobs (admin key for Qdrant):
+  daily    AMFI NAV
+  weekly   AMFI TER, Groww scheme pages (facts + check against AMFI), Groww help and pricing, Play Store reviews, pulse
+  minutes  index new questions, trusted answers and approved explainers into Qdrant
+```
+
+**Response loop:** a question goes through the code guard (PII redaction, limits), the orchestrator, the customer response agent with the Agentic RAG, and the reviewer, then the reply is sent instantly and saved to the review queue (section 7).
+
+**Weekly loop:** fetch reviews, group them into small clusters with embeddings, have the Weekly Pulse Agent name and merge those clusters into at most 5 themes, add questions asked 5 or more times that week, write the pulse and the explainer, then wait in the approval screen before anything is written to Google Docs or Gmail.
+
+**The link between them:** approved explainers and staff-approved replies are searched first by the Agentic RAG, and repeated questions feed the pulse.
+
+## 2. Agents and models
+
+The agents and their jobs are set in [problem-statement.md](problem-statement.md), section 14. These are the models each one uses.
+
+| Use | Provider |
+|---|---|
+| Agents (orchestrator, pulse, response, Agentic RAG) | Groq API |
+| Reviewer Agent | Google Gemini Flash, `gemini-3.8-flash` (decided 5 Dec 2026), so a different model family checks the work. Fallback if its free-tier limits are too tight: `gemini-3.5-flash-lite`. |
+| Embeddings | Cloudflare Workers AI, `@cf/baai/bge-m3` |
+
+Every call to these three providers carries only text that has already been redacted.
+
+## 3. Technology and key decisions (4 to 5 Dec 2026)
+
+| Topic | Decision |
+|---|---|
+| Embedding model | `@cf/baai/bge-m3` on Cloudflare Workers AI: multilingual, and $0.012 per million tokens. Tested 5 Dec 2026: the vector size is **1,024**. It reads Hinglish, but on short reviews it separates topics only weakly, in English and Hinglish alike, so review themes need an LLM step (section 10.3, rule 3; results in [research.md](research.md), 2E). Replies stay in English. |
+| Vector store | **Qdrant only**, chosen on purpose. pgvector is not used. Collections: `help_articles`, `explainers`, `trusted_answers`, `questions`. Questions and trusted answers are stored only after redaction. |
+| Qdrant writes | The backend holds only the read-only key. Explainers, trusted answers and questions are saved in Postgres first. A background job holding the admin key embeds them and adds them to Qdrant (questions a few minutes after they are asked). |
+| Citations from explainers | A reply that uses an explainer cites the official link from that explainer that supports the reply. It never links to the explainer itself. |
+| Fund data sources (decided 5 Dec 2026, after the phase 0 checks) | **AMFI** for NAV and expense ratio. **Groww scheme pages** for the other structured facts. **No HDFC documents**: HDFC URLs are not required, and `hdfcfund.com` also blocks automated requests. Groww pages, other public URLs and Play Store reviews are scraped and stored for this non-commercial project (terms and safeguards in [research.md](research.md) section 6). Details in section 5 and [research.md](research.md) 2B, 2C and 2K. |
+| Groq models | `openai/gpt-oss-120b` for the steps that need quality (planner, reply writer, pulse and explainer, fact extraction). `openai/gpt-oss-20b` for the quick steps (router, evidence check). Both support tool use and JSON Schema output. Groq's rate-limit table lists limits per model, so splitting the work spreads the load (confirm in the Groq console). |
+| Staff sign-in | One shared staff password, kept in a backend environment variable. `POST /staff/login` returns a signed token that expires after 12 hours. Every staff endpoint requires it. The frontend keeps it in session storage and sends it in the `Authorization` header, which avoids cross-domain cookie problems between Cloudflare Pages and Railway. Can be replaced by real accounts later. |
+| Backend | Python with FastAPI. The chat streams progress steps to the browser with server-sent events; the reply text is shown only after the reviewer passes it (section 7.8). |
+| Frontend | React with Vite and TypeScript, built as static files for Cloudflare Pages. Tailwind CSS (matches the HTML/Tailwind designs from Google Stitch), shadcn/ui components, Motion (formerly Framer Motion) for animation, Recharts for the pulse charts, TanStack Query for data fetching. |
+| Suggested questions (added 5 Dec 2026) | Tappable questions on the Ask the Agent page, so users can start without typing:
+  - **Empty chat:** about 6 questions in three groups: fund facts (for example "What is the exit load of HDFC Mid Cap Fund?"), how-to ("How do I cancel my SIP?") and Groww charges ("What is Groww's brokerage on stocks?").
+  - **"Most asked this week":** repeated question groups that have a staff-approved trusted answer. This links the response loop to the page.
+  - **After a reply:** up to 2 follow-ups built by code from templates, not the LLM (for example the second fund the bot offered to answer, FN-06). This saves tokens.
+  - **Where they come from:** the hand-picked list is stored in Postgres `suggested_questions` and edited in the staff area. Each one is in the evaluation set, so it is known to have an answer.
+  - **How they're answered:** a tap sends the question through the normal pipeline (guard, agents, reviewer) with no shortcut; a trusted-answer match just makes it fast.
+  - **Never shown:** advice or comparison questions, or raw visitor questions. Only staff-approved, redacted text appears. |
+| Education links | Five SEBI and AMFI pages, picked and opened on 5 Dec 2026. Listed in research.md section 2H. |
+| Hosting | Frontend on Cloudflare Pages. Ingest and weekly jobs run as Railway cron services. Backend, Postgres, Qdrant and the MCP server run on Railway (Hobby plan). |
+
+## 4. The 20 HDFC schemes (chosen 5 Dec 2026)
+
+Picked from the AMFI NAV file downloaded on 5 Dec 2026, to cover the main fund types and the different facts investors ask about: exit loads, the ELSS and children's fund lock-ins, liquid fund rules, and index funds. The scheme codes are for the **Direct Plan, Growth Option**. The other plans and options of each scheme (Regular, IDCW) are kept too, because their NAV and expense ratio differ.
+
+| # | Scheme | Category (AMFI) | AMFI code (Direct, Growth) |
+|---|---|---|---|
+| 1 | HDFC Large Cap Fund | Equity: Large Cap | 119018 |
+| 2 | HDFC Mid Cap Fund | Equity: Mid Cap | 118989 |
+| 3 | HDFC Small Cap Fund | Equity: Small Cap | 130503 |
+| 4 | HDFC Flexi Cap Fund | Equity: Flexi Cap | 118955 |
+| 5 | HDFC Large & Mid Cap Fund | Equity: Large & Mid Cap | 130498 |
+| 6 | HDFC Multi Cap Fund | Equity: Multi Cap | 149368 |
+| 7 | HDFC Focused Fund | Equity: Focused | 118950 |
+| 8 | HDFC Value Fund | Equity: Value | 118935 |
+| 9 | HDFC ELSS - Tax Saver Fund | Equity: ELSS (lock-in) | 119060 |
+| 10 | HDFC Nifty 50 Index Fund | Index fund | 119063 |
+| 11 | HDFC BSE Sensex Index Fund | Index fund | 119065 |
+| 12 | HDFC Balanced Advantage Fund | Hybrid: Balanced Advantage | 118968 |
+| 13 | HDFC Aggressive Hybrid Fund | Hybrid: Aggressive | 119062 |
+| 14 | HDFC Multi Asset Allocation Fund | Hybrid: Multi Asset | 119131 |
+| 15 | HDFC Arbitrage Fund | Hybrid: Arbitrage | 129052 |
+| 16 | HDFC Liquid Fund | Debt: Liquid | 119091 |
+| 17 | HDFC Overnight Fund | Debt: Overnight | 119110 |
+| 18 | HDFC Short Term Fund | Debt: Short Term | 119016 |
+| 19 | HDFC Banking and PSU Debt Fund | Debt: Banking and PSU | 128629 |
+| 20 | HDFC Children's Fund | Solution Oriented: Children's (lock-in) | 119066 |
+
+The list includes the funds the brief mentions (large-cap, mid-cap) and both funds in its sample refusal ("HDFC Mid-cap or Small-cap?"). Lock-in periods and every other fact come from the sources in section 5, not from this table.
+
+HDFC Banking and PSU Debt Fund replaced HDFC Corporate Bond Fund on 5 Dec 2026, because Groww doesn't list the Corporate Bond fund. It isn't in Groww's sitemap, and its old URL redirects to a different scheme. All 20 were checked on 5 Dec 2026: each Groww page carries the matching AMFI code, and its expense ratio matches AMFI's.
+
+## 5. Data sources (from [research.md](research.md))
+
+| Source | Use | Citable? |
+|---|---|---|
+| AMFI NAV file (`portal.amfiindia.com/spages/NAVAll.txt`) | Daily NAV for every scheme | Yes |
+| AMFI TER data (the export behind `amfiindia.com/ter-of-mf-schemes`) | Expense ratio for each scheme and day: base expense ratio, brokerage, transaction cost, statutory levies and total, for Direct and Regular plans | Yes |
+| Groww scheme pages (one per scheme) | Exit load, minimum SIP and lumpsum, lock-in, benchmark, fund manager, risk level, objective. Also Groww's NAV and expense ratio, used **only** to check AMFI's values. | Yes, for those facts |
+| Groww Help Center | How-to answers: KYC, payments, withdrawals, bank accounts, IPO, mutual funds. A needs-based set of about 100 to 150 pages to start, grown from the "not covered" gap log. | Yes |
+| Groww pricing pages | Groww's own platform charges (not fund charges) | Yes |
+| SEBI and AMFI investor education pages | Educational links in refusals | Yes (5 picked on 5 Dec 2026, stored in `edu_links`; see research.md 2H) |
+| Play Store reviews (fresh weekly fetch with `google-play-scraper`, app id `com.nextbillion.groww`) | Weekly loop themes | No, feedback only, never cited |
+| Kaggle, GitHub, Hugging Face datasets | Testing and cross-checks only | No |
+| Reddit, paid review reports | Skipped | No |
+
+Key source decisions:
+- **NAV:** always show the NAV date and cite AMFI. Never imply it matches the Groww app.
+- **Expense ratio:** AMFI splits it into a base expense ratio plus brokerage, transaction cost and statutory levies, and gives a total. For example, HDFC Mid Cap Direct on 30 Nov 2026 was 0.59% base and 0.73% total, the same as Groww shows. Store both, quote the **total** by default, and say "total expense ratio" and its "as on" date in the reply.
+- **One source of truth per fact:** NAV and expense ratio come from AMFI. Exit load, minimum SIP and lumpsum, lock-in, benchmark, fund manager, risk level and objective come from the Groww scheme page. A reply always uses the designated source's value and cites that source. Deeper document questions (how the exit load rule works, asset allocation ranges) get "not covered".
+- **Check between sources:** Groww's NAV and expense ratio are compared with AMFI's **for the same date**. A mismatch flags the fact, and it is not served until staff confirm it.
+- **Groww page rules:**
+  - Reject a page whose AMFI code isn't the scheme we asked for (old URLs can redirect to a different fund).
+  - Read the risk level from the current field, not the launch-time `nfo_risk`.
+  - Never store or use the returns, ratings, holdings or peer-comparison data on the page.
+  - Flag labels that aren't official, such as the benchmark "Groww Equity Hybrid" on Multi Asset Allocation.
+- **Withdrawal timing:** replies say "up to 1 working day" for Groww Balance withdrawals. The instant-credit help page is kept at lower `source_priority` and is not cited.
+- **"Charges" is ambiguous:** the chat asks whether the user means fund charges (expense ratio, exit load) or Groww charges (brokerage, account fees).
+- **Reviews:** fetched fresh each week, newest first, stopping at the newest review already stored; skip ids already stored, so a rerun is safe. Keep `reviewId`, `content`, `score`, `thumbsUpCount`, `reviewCreatedVersion`, `at`. Drop `userName` and `userImage` before storing. The first run fetches recent weeks to seed the table.
+
+## 6. Storage and retrieval (from [data-storage-and-retrieval.md](data-storage-and-retrieval.md))
+
+Flow: official sources → clean and normalise (remove PII first) → SQL or vector → exact lookup in SQL, or search by meaning in the vector store.
+
+| Store | Holds |
+|---|---|
+| Postgres (source of truth) | NAV, fund facts (exit load, TER, min SIP), `platform_charges`, `source_excluded`, reviews, questions, drafts, approvals, explainer text |
+| Qdrant (rebuildable index; pgvector deliberately not used) | `help_articles` (help and pricing text), `explainers` (approved explainers), `trusted_answers` (staff-approved replies), `questions` (redacted investor questions, for grouping repeats) |
+
+- Each chunk's `chunk_id` links its Qdrant vector to its Postgres row.
+- Rule of thumb: SQL holds exact values and records; vector holds paragraphs.
+- Every fact is stored with `source_url` and `last_checked`, for the sources panel.
+
+Answering a question:
+1. Clean the question and check it for PII and advice requests. Advice gets a polite refusal.
+2. A named fund plus a simple fact (NAV, exit load, TER) → exact SQL lookup (fuzzy match only to find the fund name).
+3. Otherwise → search by meaning: **explainers first**, then help and pricing articles.
+4. Nothing matches well enough → "not covered", naming the documents searched.
+5. Reply in ≤ 3 sentences with one source link. The LLM picks the lookup and writes only from what the database returned.
+
+Cleaning:
+
+- Redact PII first, before anything is saved, logged, or sent to an LLM or the embedding API: PAN, Aadhaar, bank account numbers, phone numbers, OTPs, email addresses, reviewer names.
+- Normalise fund names and plan types (Direct/Regular, Growth/IDCW).
+- Parse the NAV file by its header.
+- Chunk documents at 200 to 300 tokens with an 80-token overlap (a starting value, tuned by the retrieval evaluation), keeping page numbers.
+- Use one embedding model (Cloudflare Workers AI) for storing and searching.
+- Dedupe reviews by id. Hash help pages to skip unchanged ones.
+- Group investor questions that mean the same thing (by embedding similarity), so a question asked 5 times in a week reaches the pulse.
+
+## 7. Agentic RAG design
+
+### 7.1 Naive RAG vs Agentic RAG, and why we need the agentic kind
+
+| | Naive RAG | Agentic RAG (ours) |
+|---|---|---|
+| How it works | One vector search, top results, write an answer. The same every time. | Plans which source to use, retrieves, checks whether the evidence answers the question, and retries or stops. |
+| Exact facts (NAV, exit load, TER) | Searches PDF text and may return the wrong plan or an old value. | Reads the exact SQL row, with its source link and date. |
+| Approved explainers and trusted answers | Ignored. It searches fresh every time. | Checked first and reused. This is the link between the two loops that the brief requires. |
+| Weak or no match | Answers anyway from the nearest chunk. | Says "not covered" and names the documents it searched. |
+| Ambiguous question ("what are the charges?") | Guesses. | Asks: fund charges or Groww charges? |
+
+### 7.2 Where it sits in a request
+
+```text
+Visitor message
+  │
+  ▼
+[Code guard]  redact PII → length and rate limits → log only the redacted text
+  │
+  ▼
+[Orchestrator]  classifies intent → routes
+  │                 advice / comparison / returns  → refusal + education link (no retrieval)
+  │                 out of scope (specific stock or IPO, other AMC)  → "not covered"
+  │                 ambiguous  → one clarifying question
+  │                 account-specific ("my SIP failed")  → how-to help + "we can't see your account"
+  ▼
+[Customer Response Agent]  asks the Agentic RAG for evidence, then writes the reply
+  │        ▲
+  ▼        │
+[Agentic RAG]  plan → tools → check evidence → retry (max 2) → evidence or "not covered"
+  │
+  ▼
+[Reviewer Agent]  code checks + LLM check → pass / one rewrite / safe fallback
+  │
+  ▼
+Reply sent instantly → saved to the review queue ("sent, not reviewed")
+```
+
+The code guard and the reviewer's code checks run whatever the agents decide. Safety does not depend on a prompt (the brief: "enforced in code architecture").
+
+### 7.3 Tools the Agentic RAG can call
+
+Every tool returns **evidence items**, never free text: `{text, source_url, title, source_tier, as_of, last_checked, score}`.
+
+| Tool | Reads | Used for |
+|---|---|---|
+| `resolve_fund(name)` | Postgres, fuzzy match over the 20 HDFC schemes | Fixes typos ("hdfc flexicap") and plan names. Returns a scheme id or "not in scope". |
+| `get_fund_fact(scheme_id, fact_type)` | Postgres `fund_facts` | Expense ratio (AMFI; total by default, base on request, with its date), and from Groww: exit load, minimum SIP and lumpsum, lock-in, risk level, benchmark, fund manager, objective. Each with its source link and date. |
+| `get_nav(scheme_id)` | Postgres `nav_latest` | Latest NAV with its date, cited to AMFI. |
+| `get_platform_charge(name, segment)` | Postgres `platform_charges` | Groww's own charges (brokerage, account fees), with the last-checked date. |
+| `search_canonical(query)` | Qdrant `explainers` and trusted answers | Approved explainers and staff-approved replies. Always searched first. |
+| `search_chunks(query, source_tier)` | Qdrant `help_articles` | Groww help and pricing text, filtered by source tier. |
+
+Sources marked excluded or low priority (for example the instant-credit withdrawal page) are never returned as citable evidence.
+
+### 7.4 How it decides
+
+1. **Plan.** One LLM call picks the tools and their arguments from the intent and the question. Simple fact questions (a fund plus a fact) skip the planning call and go straight to `resolve_fund` and then `get_fund_fact` or `get_nav`. This saves a call on the most common questions.
+2. **Canonical first.** `search_canonical` runs before any document search. A strong match is reused, and the search stops there.
+3. **Retrieve.** The planned tools run, in parallel where they don't depend on each other.
+4. **Check the evidence.** Two gates:
+   - **Score gate (code):** drop results below a similarity threshold, set from the retrieval evaluation.
+   - **Sufficiency gate (LLM):** "Does this evidence directly answer the question? Yes / partly / no."
+5. **Retry or stop.** If the answer is "no" or "partly", rewrite the query or widen the filter, and try again, **at most 2 retries**. After that, return "not covered" with the list of documents searched.
+6. **Budget.** At most 3 retrieval rounds, 6 tool calls and a fixed time limit per question. When the budget runs out, the system returns "not covered", never a guess.
+
+### 7.5 Writing the reply
+
+- The Customer Response Agent writes **only from the evidence items**. Anything not in the evidence is left out.
+- **3 sentences or fewer**, **exactly one** citation, chosen from the evidence that supports the main claim.
+- **"Last updated" footer**: the `as_of` or `last_checked` date of the cited source.
+- **Internal routing note** (for the review queue): intent, tools called, sources considered, and any reviewer flags.
+- **Fallback text**: "This isn't covered by the sources I can check. I searched: [document names]." For advice questions, a refusal plus one SEBI or AMFI education link.
+
+### 7.6 Reviewer checks
+
+| Check | Done by |
+|---|---|
+| No PII in the reply | Code (the same patterns as the input guard) |
+| 3 sentences or fewer; links and footer as required for the reply type (section 7.8) | Code |
+| Every number in the reply appears in the evidence | Code |
+| The link is an allowed official domain **and** is in the evidence set | Code |
+| No advice, comparison, return calculation or performance claim | LLM (Gemini) |
+| Every claim is supported by the evidence | LLM |
+
+If a check fails, the reply is rewritten once. If it fails again, the safe fallback is sent and the reply is flagged at the top of the review queue.
+
+### 7.7 What is logged
+
+Only redacted text, the intent, tool names and arguments, evidence ids and scores, the gate results, the token counts and latency for each agent, and the reviewer's result. These logs feed the per-agent evaluation ([problem-statement.md](problem-statement.md), section 11): routing accuracy, retrieval hit rate, sufficiency-gate accuracy, groundedness, citation validity and refusal correctness.
+
+### 7.8 Rules from the edge cases (decided 5 Dec 2026)
+
+The ids refer to [edge-case.md](edge-case.md).
+
+**Design rules**
+
+| Id | Rule |
+|---|---|
+| RV-11 | **No reply text before review.** The chat streams progress steps only ("Checking fund facts…"). The reply text is shown once the reviewer passes it, so a visitor never sees an unchecked reply. |
+| RV-07 | **Rules by reply type.** Factual reply: exactly one citation and the "last updated" footer. Refusal: exactly one education link, no footer. Greeting or clarifying question: no link and no footer. |
+| RV-03 | **Numbers must come from the evidence.** Every number in a reply (NAV, percentage, amount, days) must appear in the evidence items; otherwise the reply is rewritten, then replaced by the safe fallback. |
+| RG-04 | **Stale trusted answers and explainers.** Each one stores the evidence ids it was built from. When any of that evidence changes (new expense ratio, changed Groww fact, changed help page), it is marked stale and not reused until staff re-approve it. |
+| RQ-08 | **Evaluation traffic is kept apart.** Evaluation runs are tagged; they never become trusted answers, never count toward repeated questions, and never feed the pulse. |
+
+**Behaviour decisions**
+
+| Id | Situation | Behaviour |
+|---|---|---|
+| RT-05 | A factual question and an advice question in one message | Answer the fact with its citation, plus one sentence saying we can't advise, with no second link. |
+| FN-04 | Plan not stated | Answer for Direct Plan, Growth Option, and say so in the reply. |
+| FN-06 | Two funds in one question | Answer the first fund with its citation and offer to answer the second. |
+| FN-07 | Two facts from different sources | Answer one fact and offer the other. |
+| RV-09 | Gemini reviewer unavailable | Fail closed: code checks still run; replies built straight from SQL facts (NAV, exit load, expense ratio) are sent; anything else gets the polite "busy" message. |
+
+## 8. Deployment and schedule (from [context.md](context.md))
+
+- Railway project (Hobby plan, $5) with: chat backend (API, agents), Postgres, Qdrant (self-hosted Docker image on a volume), the MCP server, and the ingest and weekly jobs as cron services. All on the private network. The frontend is on Cloudflare Pages (see section 3).
+- Embeddings come from Cloudflare Workers AI (`@cf/baai/bge-m3`). The LLM calls go to Groq, and Gemini for the reviewer.
+- Google Docs and Gmail are reached through our own MCP server, [Mail-Docs-MCP-Server](https://github.com/vikramragu/Mail-Docs-MCP-Server). It has no approval step of its own, so the human gate lives in our app. We run it with `ENABLE_GMAIL_SEND=false` (the brief asks for a Gmail draft, not a send) and with `ALLOWED_DOCUMENT_IDS` set to the pulse doc.
+- Search sits behind `search_chunks(query, source_tier)`, so Qdrant Cloud can replace self-hosted Qdrant if needed. pgvector is deliberately not used.
+- Qdrant uses two API keys: read-only for the backend, admin for jobs. No PII ever enters Qdrant.
+- Scheduling: Qdrant stays private. Jobs run as Railway cron services inside the private network, and every job is safe to run twice.
+- Cadence: NAV daily; AMFI expense ratios, Groww scheme pages, Groww help and Groww pricing weekly; Play Store reviews weekly, just before the pulse; weekly pulse weekly (stops at the human approval gate).
+
+## 9. Sizes (estimates, from [research.md](research.md))
+
+| Data | Size |
+|---|---|
+| NAV file | about 1.5 MB a day; we keep only the latest NAV of our 20 schemes |
+| Groww scheme facts | 20 schemes × about 10 facts = about 200 rows |
+| Groww help pages | about 100 to 150 to start (out of 955 help URLs in the sitemap, counted 5 Dec 2026) |
+| Groww pricing | 20 to 60 fact rows |
+| Vectors (bge-m3, 1,024 dims, about 4 KB each; roughly 1,000 to 2,000 vectors: help pages, explainers, trusted answers, questions) | under 10 MB |
+| Total database | well under 100 MB |
+
+## 10. Token budget
+
+Written 4 Dec 2026. Every token count below is an estimate. The provider limits come from each provider's own pages; where a page doesn't state a value, it says so.
+
+### 10.1 Where tokens are spent
+
+| Work | Provider | Tokens (estimate) | How often |
+|---|---|---|---|
+| Embed ~150 help pages | Cloudflare (bge-m3) | ~75,000 | Once; then only changed pages |
+| Embed reviews for clustering (~1,000 a week) | Cloudflare | ~50,000 | Weekly |
+| Embed each question | Cloudflare | ~30 | Per question |
+| Answer one chat question (router, planner, evidence check, writer, reviewer) | Groq (+ Gemini for the reviewer) | ~6,000 to 7,000 in total | Per question |
+| Weekly pulse and explainer | Groq | ~30,000 to 50,000 | Weekly |
+
+**The number of help pages does not drive LLM tokens.** Each question puts only the top 3 to 5 chunks (~1,000 to 1,500 tokens) into the prompt, however many pages are stored.
+
+### 10.2 Provider limits (read from the Groq console and Google AI Studio, 6 Dec 2026)
+
+| Provider and model | Per minute | Per day |
+|---|---|---|
+| Groq `openai/gpt-oss-120b` (free plan) | 30 requests, 8,000 tokens | 1,000 requests, 200,000 tokens |
+| Groq `openai/gpt-oss-20b` (free plan) | 30 requests, 8,000 tokens | 1,000 requests, 200,000 tokens |
+| Gemini 3.8 Flash (free tier) | 5 requests, 250,000 tokens | not shown on the AI Studio rate-limit page |
+| Gemini 3.5 Flash Lite (free tier) | 15 requests, 250,000 tokens | not shown on the AI Studio rate-limit page |
+| Cloudflare Workers AI | n/a | 10,000 neurons free; bge-m3 uses 1,075 neurons per million tokens, so about 9 million tokens a day. Everything in 10.1 fits. |
+
+- Groq's page says the Developer (paid) plan gives higher limits. When a limit is hit, Groq returns HTTP 429 with a `retry-after` header, and cached tokens don't count toward limits.
+- On the Gemini free tier, content is used to improve Google's products, so only redacted text is ever sent (already our rule). Daily quotas reset at midnight Pacific time.
+- Gemini's daily limit isn't needed to size the system: the reviewer makes one call per question, and Groq allows only about 40 questions a day. If Gemini returns 429, the fallback model is used; if both are out, rule RV-09 applies (only database-fact replies are sent, everything else gets "busy").
+- Use a separate Google AI Studio project for this capstone, so its limits aren't shared with other work on the same account.
+
+**What this means:**
+
+- **Chat:** one question uses about 6,500 Groq tokens (about 4,500 on 120b, 2,000 on 20b). 120b's 200,000 tokens a day is the first limit reached, which allows **about 40 questions a day** and **1 to 2 a minute**. The reviewer on Gemini 3.8 Flash allows at most **5 questions a minute**; above that the fallback model (15 a minute) is used.
+- **Single-request size:** no request can exceed **8,000 tokens**, because that is 120b's per-minute limit. The weekly pulse therefore sends its cluster samples in **3 or 4 calls about a minute apart**, not one large call (section 10.3, rule 3).
+- **Pulse day:** the pulse and explainer use 30,000 to 50,000 of 120b's daily tokens, leaving room for about 30 chat questions that day.
+- **Evaluation:** 100 test questions need about 650,000 Groq tokens, more than 3 days of the free limit. Paid credits are allowed: switch Groq to the Developer plan before phase 6, or pace runs across days until then.
+
+### 10.3 Rules to save tokens
+
+1. **No LLM where code works.**
+   - NAV comes from the AMFI file, and the expense ratio from the AMFI TER export.
+   - Exit load, minimum SIP and the other structured facts come from the JSON embedded in the Groww scheme page.
+   - Length, link and PII checks are code.
+2. **No LLM for fund facts at all.** Every fund fact is read by code from AMFI files and Groww's embedded JSON, so fact extraction costs no tokens.
+3. **Cluster reviews before using the LLM, then let the LLM merge.** The phase 0 test showed that embeddings alone give unclear themes on short reviews: tone counts for more than topic (see [research.md](research.md), 2E). So:
+   1. Drop reviews under 5 words and reviews that are only praise or only anger, with no topic.
+   2. Embed the rest and split them into about 15 to 20 small clusters (cheap).
+   3. Send the Weekly Pulse Agent about 10 example reviews per cluster. It names each cluster and merges them into at most 5 themes. Because one request can't exceed 8,000 tokens (section 10.2), the samples go in 3 or 4 calls about a minute apart: each call names its clusters, and a final short call merges the names into themes. Clusters with no clear topic are left out.
+   4. Every review keeps its id and the cluster and theme it belongs to, so each theme still traces back to real reviews.
+
+   This adds about 4 to 5 small LLM calls a week, which stays inside the 30,000 to 50,000 weekly tokens in 10.1.
+4. **Skip the planning call for simple fact questions** (a fund plus a fact): go straight to `resolve_fund` and then `get_fund_fact` or `get_nav`.
+5. **Reuse before generating.** A strong match on a trusted answer or explainer is reused, which skips most of the retrieval steps.
+6. **Keep the system prompts short and fixed**, so the provider's prompt caching can apply (cached tokens don't count toward Groq's limits).
+7. **Cap each question**: at most 3 retrieval rounds, 6 tool calls and 2 retries (section 7.4).
+8. **Back off on HTTP 429.** Wait for `retry-after`, then retry once. If it still fails, send a polite "busy, please try again shortly" message rather than queueing calls without limit.
+9. **Log tokens per agent for every question**, so the per-agent reports ([problem-statement.md](problem-statement.md), section 11) show which agent costs the most.
+
+## 11. Still to design
+
+The requirements for these are in [problem-statement.md](problem-statement.md); their design sections will be added here:
+
+- Evaluation and monitoring (problem-statement.md section 11)
+- Agent harness and reliability (section 12)
+- Performance and latency (section 13; the token side is covered in section 10 above)

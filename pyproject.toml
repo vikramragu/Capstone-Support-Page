@@ -1,0 +1,43 @@
+[project]
+name = "investment-support-desk"
+version = "0.1.0"
+description = "Multi-agent Investment Support Desk (AGB C8 capstone): backend, jobs and evaluations"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+    "httpx>=0.28",
+    "qdrant-client>=1.12",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/desk", "jobs"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+markers = [
+    "integration: needs the local Docker stack (Postgres and Qdrant) running",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["backend/migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
