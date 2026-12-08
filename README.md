@@ -66,6 +66,36 @@ Postgres runs on port **5433** locally, because 5432 is often taken by other pro
 
 Set `STAFF_PASSWORD` (and `STAFF_TOKEN_SECRET`) in `.env` before signing in. Run the phase 3 exit check with real models: `uv run python -m jobs.check_phase3`.
 
+## Weekly loop (phase 4)
+
+```bash
+uv run python -m jobs.weekly                        # last full week: fetch reviews, index, build pulse and explainer
+uv run python -m jobs.weekly --week 2026-11-23 --skip-fetch   # a given week (a Monday), without refetching
+uv run python -m jobs.check_phase4 --week 2026-11-23 --repeat # phase 4 exit check
+```
+
+The job stops at three pending approvals. Staff review them with `GET /staff/approvals` and run each one with `POST /staff/approvals/{id}/approve` (or `/reject`):
+
+| Approval | What it does |
+|---|---|
+| `docs_append` | Appends the pulse and explainer to the Google Doc in `PULSE_DOC_ID` |
+| `gmail_draft` | Creates a Gmail draft to `PULSE_EMAIL_TO` (never sent) |
+| `explainer_publish` | Lets the chat answer from the explainer |
+
+The doc and email approvals go through the [Mail-Docs-MCP-Server](https://github.com/vikramragu/Mail-Docs-MCP-Server), run locally until deployment:
+
+```bash
+cd ../mcp-server
+ENABLE_GMAIL_SEND=false npm run auth     # Google sign-in; repeat when 7 days have passed (OAuth app in Testing)
+ENV=../capstone-project/.env
+MCP_TRANSPORT=http MCP_HTTP_HOST=127.0.0.1 MCP_HTTP_PORT=8765 \
+MCP_AUTH_TOKEN=$(grep '^MCP_AUTH_TOKEN=' $ENV | cut -d= -f2) \
+ALLOWED_DOCUMENT_IDS=$(grep '^PULSE_DOC_ID=' $ENV | cut -d= -f2) \
+ENABLE_GMAIL_SEND=false npm start
+```
+
+In this project's `.env`: `MCP_URL=http://127.0.0.1:8765/mcp`, `MCP_AUTH_TOKEN` (any long random value, for example from `openssl rand -hex 32`), `PULSE_DOC_ID` (the part of the doc link between `/d/` and `/edit`) and `PULSE_EMAIL_TO`.
+
 ## Rules that the code enforces
 
 - Every piece of user text passes the PII guard (`desk.guard.redact`) first. The Groq, Gemini, Cloudflare and Qdrant clients accept only redacted text and raise `UnredactedTextError` otherwise.

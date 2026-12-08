@@ -279,7 +279,7 @@ def search_canonical(ctx: AgentContext, query: Redacted, scheme_code: int | None
     ta_hits = search(
         ctx.qdrant, "trusted_answers", vector, limit=3, query_filter=scheme_filter, score_threshold=threshold
     )
-    ex_hits = search(ctx.qdrant, "explainers", vector, limit=2, score_threshold=threshold)
+    ex_hits = search(ctx.qdrant, "explainers", vector, limit=2, score_threshold=ctx.settings.explainer_score_threshold)
     with ctx.engine.connect() as conn:
         for h in ta_hits:
             row = conn.execute(

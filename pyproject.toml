@@ -15,6 +15,7 @@ dependencies = [
     "qdrant-client>=1.12",
     "openpyxl>=3.1",
     "google-play-scraper>=1.2.7",
+    "scikit-learn>=1.5",
 ]
 
 [dependency-groups]
@@ -47,6 +48,7 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # Prompts are long natural-language strings; generic helpers keep TypeVar for readability.
 "backend/desk/agents/*.py" = ["E501", "UP047"]
+"backend/desk/weekly/*.py" = ["E501"]  # prompts
 "backend/tests/*.py" = ["E501"]  # long sample sentences
 "jobs/check_*.py" = ["E501"]
 

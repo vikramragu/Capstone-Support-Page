@@ -201,6 +201,28 @@ What changed while building it (all recorded in architecture.md):
 - Nothing reaches Google Docs or Gmail before approval; approving the pulse does not approve the email.
 - **The link between loops works:** after an explainer is approved, a matching chat question is answered from it (visible in the routing note), and a question asked 5 times appears in the next pulse.
 
+**Status: done 8 Dec 2026.** `uv run python -m jobs.check_phase4 --week 2026-11-23 --repeat` passes 7 of 7 with real data and models, and 149 tests pass (`uv run pytest`).
+
+| Check | Result |
+|---|---|
+| Pulse and explainer size | Pulse 230 words; explainer 6 bullets with 2 official Groww help links |
+| Traceability | All 5 themes trace to their clusters and review ids (754 reviews in the week, 179 with a topic, 17 clusters) |
+| Approval gate | All three approvals pending after the run; approving the explainer left the doc and email approvals pending (the check fails if anything calls the MCP server) |
+| Explainer reused by chat | The withdrawal question was answered from `explainer:12`, shown in the routing note |
+| Repeated question | A question asked in 5 sessions appeared under "Asked repeatedly in chat this week" in the next week's pulse |
+| Google Docs and Gmail | Approved by hand through the same code as the staff API: the pulse and explainer were appended to the pulse doc and a Gmail draft was created; nothing was sent |
+
+One weekly run took about 3.5 minutes and used about 13,700 Groq tokens and 2,700 Gemini tokens. The 17 clusters fitted in one naming call.
+
+What changed while building it (recorded in architecture.md 11.2):
+- **Three approvals per week, not two:** append to the doc, create the Gmail draft, and publish the explainer to the chat. Each runs only itself; a second approval returns 409; a failed MCP call is stored as "failed" with the reason.
+- **Confusions must be neutral factual questions** about a Groww rule, fee, limit or timeline. Feature requests, roadmap questions and opinion wording ("so high") gave explainers that could not be built or were rejected by the reviewer. Up to 3 confusions are tried, theme-level first, then cluster-level.
+- **Quotes are picked by the model and inserted by code.** The model chooses from up to 4 clean candidate reviews per theme by number, so a quote is always verbatim and matches its theme.
+- **Product labels:** the writer and the reviewer require a product label when evidence covers different products (for example mutual fund redemption and Groww balance withdrawal).
+- **Explainer match threshold 0.60** (`EXPLAINER_SCORE_THRESHOLD`), separate from the 0.85 used for trusted answers: a chat question rarely repeats an explainer's title word for word.
+- **MCP client written by hand** (JSON-RPC over HTTP, about 60 lines) instead of the `mcp` Python package, whose current version targets a newer protocol than the server.
+- **The MCP server runs locally until phase 7.** The Google OAuth app stays in Testing, so the sign-in (`token.json`) expires after 7 days; sign in again before approving the doc and email items. Moving the app to Production needs a home page and privacy policy, which come with deployment.
+
 ---
 
 ## Phase 5: Frontend

@@ -17,9 +17,11 @@ from pydantic import BaseModel, Field
 from desk.agents import replies as R
 from desk.agents.reviewer import _URL, count_sentences
 from desk.api.auth import check_password, issue_token, require_staff
+from desk.clients.mcp import McpClient
 from desk.db import get_engine
-from desk.db.schema import questions, replies, trusted_answers
+from desk.db.schema import approvals, explainers, pulses, questions, replies, review_clusters, themes, trusted_answers
 from desk.guard.pii import redact
+from desk.weekly.approvals import ApprovalError, decide
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 
@@ -45,10 +47,20 @@ def queue(
     """Flagged replies first, then newest (RQ-07: paged)."""
     flagged = sa.func.jsonb_array_length(replies.c.reviewer_flags) > 0
     q = sa.select(
-        replies.c.id, replies.c.reply_type, replies.c.text, replies.c.edited_text, replies.c.citation_url,
-        replies.c.last_updated, replies.c.reviewer_flags, replies.c.routing_note, replies.c.review_status,
-        replies.c.version, replies.c.created_at, replies.c.is_eval, questions.c.text_redacted.label("question"),
-    ).join(questions, questions.c.id == replies.c.question_id)  # fmt: skip
+        replies.c.id,
+        replies.c.reply_type,
+        replies.c.text,
+        replies.c.edited_text,
+        replies.c.citation_url,
+        replies.c.last_updated,
+        replies.c.reviewer_flags,
+        replies.c.routing_note,
+        replies.c.review_status,
+        replies.c.version,
+        replies.c.created_at,
+        replies.c.is_eval,
+        questions.c.text_redacted.label("question"),
+    ).join(questions, questions.c.id == replies.c.question_id)
     if not include_eval:
         q = q.where(~replies.c.is_eval)
     if status:
@@ -64,15 +76,23 @@ def queue(
         "page": page,
         "items": [
             {
-                "reply_id": str(r.id), "question": r.question, "reply_type": r.reply_type, "text": r.text,
-                "edited_text": r.edited_text, "citation_url": r.citation_url,
+                "reply_id": str(r.id),
+                "question": r.question,
+                "reply_type": r.reply_type,
+                "text": r.text,
+                "edited_text": r.edited_text,
+                "citation_url": r.citation_url,
                 "last_updated": r.last_updated.isoformat() if r.last_updated else None,
-                "flags": r.reviewer_flags, "routing_note": r.routing_note, "status": r.review_status,
-                "version": r.version, "created_at": r.created_at.isoformat(), "is_eval": r.is_eval,
+                "flags": r.reviewer_flags,
+                "routing_note": r.routing_note,
+                "status": r.review_status,
+                "version": r.version,
+                "created_at": r.created_at.isoformat(),
+                "is_eval": r.is_eval,
             }
             for r in rows
         ],
-    }  # fmt: skip
+    }
 
 
 class Action(BaseModel):
@@ -130,10 +150,15 @@ def _sync_trusted_answer(conn: sa.Connection, row: sa.Row) -> None:
         sa.select(questions.c.text_redacted, questions.c.scheme_code).where(questions.c.id == row.question_id)
     ).one()
     values = dict(
-        question_text=q.text_redacted, answer_text=row.edited_text or row.text, citation_url=row.citation_url,
-        scheme_code=q.scheme_code, evidence_ids=row.evidence_ids or [], status="active", indexed_at=None,
+        question_text=q.text_redacted,
+        answer_text=row.edited_text or row.text,
+        citation_url=row.citation_url,
+        scheme_code=q.scheme_code,
+        evidence_ids=row.evidence_ids or [],
+        status="active",
+        indexed_at=None,
         approved_at=datetime.now(UTC),
-    )  # fmt: skip
+    )
     if existing:
         conn.execute(sa.update(trusted_answers).where(trusted_answers.c.id == existing.id).values(**values))
     else:
@@ -160,3 +185,87 @@ def edit(reply_id: str, body: Edit) -> dict:
 @router.post("/replies/{reply_id}/reject", dependencies=[Depends(require_staff)])
 def reject(reply_id: str, body: Action) -> dict:
     return _out(_act(reply_id, body.version, {"review_status": "rejected"}))
+
+
+# --- weekly loop: pulse and the approval gate (phase 4) ---------------------------
+
+
+@router.get("/pulses/latest", dependencies=[Depends(require_staff)])
+def latest_pulse() -> dict:
+    with get_engine().connect() as conn:
+        p = conn.execute(sa.select(pulses).order_by(pulses.c.week_start.desc()).limit(1)).first()
+        if p is None:
+            return {"pulse": None}
+        ts = conn.execute(sa.select(themes).where(themes.c.week_start == p.week_start).order_by(themes.c.rank)).all()
+        clusters = conn.execute(
+            sa.select(review_clusters.c.id, review_clusters.c.label, review_clusters.c.theme_id).where(
+                review_clusters.c.week_start == p.week_start
+            )
+        ).all()
+        ex = conn.execute(sa.select(explainers).where(explainers.c.week_start == p.week_start)).first()
+    return {
+        "pulse": {
+            "id": p.id,
+            "week_start": p.week_start.isoformat(),
+            "body": p.body_md,
+            "word_count": p.word_count,
+            "status": p.status,
+        },
+        "themes": [
+            {
+                "id": t.id,
+                "name": t.name,
+                "summary": t.summary,
+                "review_count": t.review_count,
+                "rank": t.rank,
+                "clusters": [c.label for c in clusters if c.theme_id == t.id],
+            }
+            for t in ts
+        ],
+        "explainer": {"id": ex.id, "topic": ex.topic, "bullets": ex.bullets, "links": ex.links, "status": ex.status}
+        if ex
+        else None,
+    }
+
+
+@router.get("/approvals", dependencies=[Depends(require_staff)])
+def list_approvals(
+    status: str | None = Query("pending", pattern="^(pending|approved|rejected|executed|failed|all)$"),
+) -> list:
+    q = sa.select(approvals).order_by(approvals.c.requested_at.desc())
+    if status != "all":
+        q = q.where(approvals.c.status == status)
+    with get_engine().connect() as conn:
+        rows = conn.execute(q.limit(50)).all()
+    return [
+        {
+            "id": r.id,
+            "action": r.action_type,
+            "where": r.target,
+            "what": r.payload,
+            "status": r.status,
+            "pulse_id": r.pulse_id,
+            "explainer_id": r.explainer_id,
+            "requested_at": r.requested_at.isoformat(),
+            "result": r.result,
+        }
+        for r in rows
+    ]
+
+
+def _decide(approval_id: int, approve: bool) -> dict:
+    try:
+        return decide(get_engine(), approval_id, approve, mcp_factory=McpClient)
+    except ApprovalError as exc:
+        raise HTTPException(exc.status, str(exc)) from exc
+
+
+@router.post("/approvals/{approval_id}/approve", dependencies=[Depends(require_staff)])
+def approve_action(approval_id: int) -> dict:
+    """Runs this one action only (AP: approving the pulse never approves the email)."""
+    return _decide(approval_id, True)
+
+
+@router.post("/approvals/{approval_id}/reject", dependencies=[Depends(require_staff)])
+def reject_action(approval_id: int) -> dict:
+    return _decide(approval_id, False)

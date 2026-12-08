@@ -410,7 +410,27 @@ guard → orchestrator → route ─┬─ fact          → resolve_fund → ge
 
 **Testing each agent in isolation.** Each agent is a function with typed input and output. Unit tests run it with a fake model client that returns fixed JSON, so routing, retries, budgets, fail-closed behaviour and the reviewer's code checks are tested without network calls. A separate check script sends real questions through the whole pipeline, tagged as evaluation traffic (RQ-08), for the phase 3 exit check.
 
-### 11.2 Still to design
+### 11.2 Weekly loop (built 8 Dec 2026, phase 4)
+
+```text
+weekly job (jobs.weekly): Play Store fetch → indexer → for the week (Monday to Sunday, IST):
+  topic filter (≥ 5 words, ≥ 2 topic words) → embed (bge-m3) → KMeans (≤ 18 clusters)
+  → name clusters (120b, batches under 5,500 tokens, 60 s apart) → merge into ≤ 5 themes (120b)
+  → top 3 themes + quotes + repeated questions (groups asked ≥ 5 times) → pulse (≤ 250 words)
+  → explainer for the top neutral confusion (Agentic RAG tools, Reviewer) → 3 pending approvals → stop
+```
+
+- **Everything is stored in one transaction at the end of the run**, so a failed run leaves nothing half-written. Rerunning a week needs `--replace`, which is refused once any of its approvals has run.
+- **Pulse text:** the model writes the headline, insights and actions as JSON; code assembles the pulse. Quotes: the model picks one of up to 4 candidate reviews per theme (8 to 40 words, clean text), and code inserts that review word for word. Over 250 words: one shorten retry, then code trims.
+- **Confusion for the explainer:** a neutral factual question about a Groww rule, fee, charge, limit or timeline. Feature requests, roadmap and opinion wording are not confusions. Up to 3 are tried (theme-level first, then cluster-level from the top themes); if none has enough official evidence, the week has no explainer.
+- **Explainer:** evidence from `search_chunks` (and `get_platform_charge` for charge words), the evidence check with up to 2 rewrites, and at least 2 distinct official links. Code checks: at most 6 bullets, exactly 2 links taken from the evidence, no PII or URLs in bullets, at most 2 sentences each, every number in the evidence. Then the Reviewer's Gemini check against the neutral title. One rewrite; if Gemini is unavailable the explainer is kept but marked, and nothing is published without approval.
+- **Product labels:** when evidence covers different products (for example mutual fund redemption and Groww balance withdrawal), each bullet names its product. The chat reviewer checks the same thing (check 4b).
+- **Approvals** (`approvals` table, staff API `/staff/approvals`): `docs_append` (pulse and explainer to `PULSE_DOC_ID`), `gmail_draft` (to `PULSE_EMAIL_TO`), `explainer_publish` (the chat may reuse it). Each shows exactly what will be written and where, and approving runs only that one action. Status moves from pending to approved or rejected (only from pending; otherwise 409), then to executed or failed with the result.
+- **Explainer reuse:** an approved explainer is indexed into Qdrant and found by `search_canonical` with its own threshold (0.60), lower than trusted answers (0.85), because a chat question rarely repeats an explainer's title.
+- **MCP client:** `desk.clients.mcp` sends JSON-RPC `tools/call` over HTTP with the bearer token `MCP_AUTH_TOKEN` (the server is stateless, so no session handshake), and reads both JSON and server-sent-event replies. Tools used: `docs_append_content`, `gmail_create_draft`.
+- **Google sign-in:** the OAuth app is in Testing, so the refresh token in the MCP server's `token.json` expires after 7 days. When it has expired, only the doc and email approvals fail (recorded as failed); chat, the queue and the weekly run are unaffected. Production needs a home page and privacy policy on the Branding page, planned with deployment (phase 7).
+
+### 11.3 Still to design
 
 - Evaluation and monitoring ([problem-statement.md](problem-statement.md) section 11): phase 6.
 - Performance and latency (section 13; the token side is covered in section 10 above): phase 8.

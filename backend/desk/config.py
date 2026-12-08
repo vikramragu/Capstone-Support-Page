@@ -45,6 +45,17 @@ class Settings(BaseSettings):
     # MCP server (Google Docs and Gmail, phase 4)
     mcp_url: str | None = None
     mcp_auth_token: SecretStr | None = None
+    pulse_doc_id: str | None = None  # the Google Doc the weekly pulse is appended to
+    pulse_email_to: str | None = None  # who the pulse email draft is addressed to
+
+    # Weekly loop (architecture.md 10.3 rule 3, phase 4)
+    weekly_min_words: int = 5
+    weekly_clusters_max: int = 18
+    weekly_samples_per_cluster: int = 10
+    weekly_call_gap_seconds: float = 60.0  # keeps each minute under 120b's 8,000-token limit
+    pulse_max_words: int = 250
+    explainer_max_bullets: int = 6
+    repeat_threshold: int = 5  # a question asked this many times in a week reaches the pulse
 
     # Staff area and chat access
     staff_password: SecretStr | None = None
@@ -64,7 +75,8 @@ class Settings(BaseSettings):
 
     # Agentic RAG (architecture.md 7.4 and 11.1; thresholds from phase 2 tests)
     help_score_threshold: float = 0.55
-    canonical_score_threshold: float = 0.85
+    canonical_score_threshold: float = 0.85  # trusted answers are reused word for word: strict
+    explainer_score_threshold: float = 0.60  # explainers are evidence that still passes the evidence check
     question_group_threshold: float = 0.85
     question_budget_seconds: float = 30.0
     groq_timeout_seconds: float = 20.0
