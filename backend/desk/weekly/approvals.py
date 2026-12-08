@@ -8,7 +8,8 @@ approval. Each approval does exactly one thing:
 - gmail_draft:        create a Gmail draft with the pulse and explainer (MCP; sending is disabled)
 - explainer_publish:  make the explainer a canonical source the chat reuses
 
-Approving one never approves or runs another.
+Approving one never approves or runs another. A failed approval can be retried; the
+retry runs only that action again.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from typing import Any
 
 import sqlalchemy as sa
 
+from desk.config import get_settings
 from desk.db.schema import approvals, explainers, pulses
 
 ACTIONS = ("docs_append", "gmail_draft", "explainer_publish")
@@ -91,12 +93,51 @@ def decide(engine: sa.Engine, approval_id: int, approve: bool, mcp_factory) -> d
                 conn.execute(sa.update(explainers).where(explainers.c.id == row.explainer_id).values(status="rejected"))
             return {"id": row.id, "status": "rejected"}
 
-    # Run the one approved action outside the transaction: the result is recorded either way.
+    return _execute(engine, row, mcp_factory)
+
+
+def retry(engine: sa.Engine, approval_id: int, mcp_factory, settings=None) -> dict[str, Any]:
+    """Run a failed approval again (for example after the Google sign-in expired).
+
+    Only a failed approval can be retried, and only that one action runs. A missing doc id
+    or email address is filled from the current settings. Earlier errors are kept in the
+    result. If a Google call failed after Google had already written (a timeout), a retry
+    can append twice, so staff check the doc before retrying a docs_append.
+    """
+    s = settings or get_settings()
+    with engine.begin() as conn:
+        row = conn.execute(
+            sa.update(approvals)  # failed -> approved marks it as running, so a second retry gets 409
+            .where(approvals.c.id == approval_id, approvals.c.status == "failed")
+            .values(status="approved", decided_at=datetime.now(UTC))
+            .returning(*approvals.c)
+        ).first()
+        if row is None:
+            exists = conn.execute(sa.select(approvals.c.status).where(approvals.c.id == approval_id)).scalar()
+            if exists is None:
+                raise ApprovalError(404, "Approval not found")
+            raise ApprovalError(409, f"Only a failed approval can be retried; this one is {exists}")
+        payload, target = dict(row.payload), row.target
+        if row.action_type == "docs_append" and not payload.get("document") and s.pulse_doc_id:
+            payload["document"] = target = s.pulse_doc_id
+        if row.action_type == "gmail_draft" and not payload.get("to") and s.pulse_email_to:
+            payload["to"], target = [s.pulse_email_to], s.pulse_email_to
+        if payload != row.payload:
+            conn.execute(sa.update(approvals).where(approvals.c.id == row.id).values(payload=payload, target=target))
+            row = conn.execute(sa.select(approvals).where(approvals.c.id == row.id)).one()
+    earlier = (row.result or {}).get("earlier_errors", []) + [(row.result or {}).get("error")]
+    return _execute(engine, row, mcp_factory, earlier_errors=[e for e in earlier if e])
+
+
+def _execute(engine: sa.Engine, row, mcp_factory, earlier_errors: list[str] | None = None) -> dict[str, Any]:
+    """Run the one approved action outside the transaction: the result is recorded either way."""
     try:
         result = _run(engine, row, mcp_factory)
         status = "executed"
     except Exception as exc:  # the approval stays visible as failed, with the reason
         result, status = {"error": f"{type(exc).__name__}: {str(exc)[:300]}"}, "failed"
+    if earlier_errors:
+        result = {**result, "earlier_errors": earlier_errors}
     with engine.begin() as conn:
         conn.execute(
             sa.update(approvals)

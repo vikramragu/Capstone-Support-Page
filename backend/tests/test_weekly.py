@@ -10,10 +10,10 @@ import sqlalchemy as sa
 
 from desk.agents.harness import Evidence
 from desk.clients.mcp import McpClient, McpError
-from desk.config import Settings
+from desk.config import Settings, get_settings
 from desk.db import get_engine
 from desk.db.schema import approvals, explainers, pulses
-from desk.weekly.approvals import ApprovalError, create_approvals, decide
+from desk.weekly.approvals import ApprovalError, create_approvals, decide, retry
 from desk.weekly.clustering import Cluster, Theme, has_topic, make_clusters
 from desk.weekly.explainer import Explainer, check_explainer
 from desk.weekly.pulse import Pulse, RepeatedQuestion, pick_quote
@@ -258,6 +258,48 @@ def test_failed_mcp_call_is_recorded(gate):
     out = decide(engine, ids["docs"], True, BrokenMcp)
     assert out["status"] == "failed" and "502" in out["result"]["error"]
     assert statuses(engine, ids)["gmail_draft"] == "pending"
+
+
+def test_retry_runs_only_a_failed_approval_and_only_that_one(gate):
+    engine, ids, _ = gate
+    with pytest.raises(ApprovalError) as e:
+        retry(engine, ids["docs"], FakeMcp)  # pending: approve it, don't retry it
+    assert e.value.status == 409
+    decide(engine, ids["docs"], True, BrokenMcp)  # e.g. the Google sign-in had expired
+    out = retry(engine, ids["docs"], BrokenMcp)
+    assert out["status"] == "failed" and len(out["result"]["earlier_errors"]) == 1
+    out = retry(engine, ids["docs"], FakeMcp)
+    assert out["status"] == "executed" and len(out["result"]["earlier_errors"]) == 2
+    assert FakeMcp.calls == [("docs", "doc-123")]  # only this action ran, once
+    assert statuses(engine, ids) == {
+        "docs_append": "executed",
+        "gmail_draft": "pending",
+        "explainer_publish": "pending",
+    }
+    with pytest.raises(ApprovalError) as e:
+        retry(engine, ids["docs"], FakeMcp)  # executed: no second run
+    assert e.value.status == 409
+    with pytest.raises(ApprovalError) as e:
+        retry(engine, 999_999_999, FakeMcp)
+    assert e.value.status == 404
+
+
+def test_retry_fills_a_missing_target_from_settings(gate):
+    engine, ids, _ = gate
+    with engine.begin() as c:  # as if the week ran before PULSE_EMAIL_TO was set
+        c.execute(
+            sa.update(approvals)
+            .where(approvals.c.id == ids["gmail"])
+            .values(status="failed", target="(PULSE_EMAIL_TO not set)",
+                    payload={"to": [], "subject": "s", "body": "b"}, result={"error": "PULSE_EMAIL_TO is not set"})
+        )  # fmt: skip
+    s = get_settings().model_copy(update={"pulse_email_to": "team@example.com"})
+    out = retry(engine, ids["gmail"], FakeMcp, settings=s)
+    assert out["status"] == "executed" and FakeMcp.calls == [("gmail", ["team@example.com"])]
+    with engine.connect() as c:
+        assert c.execute(sa.select(approvals.c.target).where(approvals.c.id == ids["gmail"])).scalar_one() == (
+            "team@example.com"
+        )
 
 
 def test_source_markers_are_removed_from_bullets():

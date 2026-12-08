@@ -215,7 +215,7 @@ What changed while building it (all recorded in architecture.md):
 One weekly run took about 3.5 minutes and used about 13,700 Groq tokens and 2,700 Gemini tokens. The 17 clusters fitted in one naming call.
 
 What changed while building it (recorded in architecture.md 11.2):
-- **Three approvals per week, not two:** append to the doc, create the Gmail draft, and publish the explainer to the chat. Each runs only itself; a second approval returns 409; a failed MCP call is stored as "failed" with the reason.
+- **Three approvals per week, not two:** append to the doc, create the Gmail draft, and publish the explainer to the chat. Each runs only itself; a second approval returns 409; a failed MCP call is stored as "failed" with the reason and can be retried (`/staff/approvals/{id}/retry`), which runs only that action again.
 - **Confusions must be neutral factual questions** about a Groww rule, fee, limit or timeline. Feature requests, roadmap questions and opinion wording ("so high") gave explainers that could not be built or were rejected by the reviewer. Up to 3 confusions are tried, theme-level first, then cluster-level.
 - **Quotes are picked by the model and inserted by code.** The model chooses from up to 4 clean candidate reviews per theme by number, so a quote is always verbatim and matches its theme.
 - **Product labels:** the writer and the reviewer require a product label when evidence covers different products (for example mutual fund redemption and Groww balance withdrawal).

@@ -21,7 +21,7 @@ from desk.clients.mcp import McpClient
 from desk.db import get_engine
 from desk.db.schema import approvals, explainers, pulses, questions, replies, review_clusters, themes, trusted_answers
 from desk.guard.pii import redact
-from desk.weekly.approvals import ApprovalError, decide
+from desk.weekly.approvals import ApprovalError, decide, retry
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 
@@ -269,3 +269,12 @@ def approve_action(approval_id: int) -> dict:
 @router.post("/approvals/{approval_id}/reject", dependencies=[Depends(require_staff)])
 def reject_action(approval_id: int) -> dict:
     return _decide(approval_id, False)
+
+
+@router.post("/approvals/{approval_id}/retry", dependencies=[Depends(require_staff)])
+def retry_action(approval_id: int) -> dict:
+    """Runs a failed approval again (for example after signing in to Google again); only that action."""
+    try:
+        return retry(get_engine(), approval_id, mcp_factory=McpClient)
+    except ApprovalError as exc:
+        raise HTTPException(exc.status, str(exc)) from exc

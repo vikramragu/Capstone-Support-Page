@@ -74,7 +74,7 @@ uv run python -m jobs.weekly --week 2026-11-23 --skip-fetch   # a given week (a 
 uv run python -m jobs.check_phase4 --week 2026-11-23 --repeat # phase 4 exit check
 ```
 
-The job stops at three pending approvals. Staff review them with `GET /staff/approvals` and run each one with `POST /staff/approvals/{id}/approve` (or `/reject`):
+The job stops at three pending approvals. Staff review them with `GET /staff/approvals` and run each one with `POST /staff/approvals/{id}/approve` (or `/reject`). If one fails (for example the Google sign-in expired), sign in again and run it again with `POST /staff/approvals/{id}/retry`; check the doc first, since a timed-out append may already have been written.
 
 | Approval | What it does |
 |---|---|
