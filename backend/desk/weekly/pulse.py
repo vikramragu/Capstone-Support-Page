@@ -106,6 +106,29 @@ class Pulse:
     def word_count(self) -> int:
         return word_count(self.markdown())
 
+    def details(self, **extra) -> dict:
+        """The same content as fields, for the staff Weekly Pulse screen."""
+        themes = []
+        for i, t in enumerate(self.themes):
+            themes.append(
+                {
+                    "name": t.name,
+                    "review_count": len(t.review_ids),
+                    "insight": self.insights[i] if i < len(self.insights) else t.summary,
+                    "quote": self.quotes[i][1] if i < len(self.quotes) else None,
+                    "quote_review_id": self.quotes[i][0] if i < len(self.quotes) else None,
+                }
+            )
+        return {
+            "week_label": self.week_label,
+            "headline": self.headline,
+            "total_reviews": self.total_reviews,
+            "top_themes": themes,
+            "repeated": [{"text": q.text, "count": q.count} for q in self.repeated[:3]],
+            "actions": self.actions[:3],
+            **extra,
+        }
+
     def doc_blocks(self) -> list[dict]:
         """The same content as Google Docs blocks (docs_append_content)."""
         blocks = [
@@ -192,3 +215,53 @@ def write_pulse(
     pulse.actions = [" ".join(a.split()[:12]) for a in pulse.actions][:3]
     pulse.headline = " ".join(pulse.headline.split()[:16])
     return pulse
+
+
+_THEME_LINE = re.compile(r"^(\d+)\. (.+) \((\d+) reviews\): (.*)$")
+_REPEAT_LINE = re.compile(r'^- "(.*)" \((\d+) times\)$')
+
+
+def parse_pulse_markdown(body: str) -> dict:
+    """Read the fields back from a pulse written by ``Pulse.markdown`` (pulses stored before
+    ``details`` existed). Unknown lines are ignored."""
+    lines = body.splitlines()
+    out: dict = {
+        "week_label": "",
+        "headline": "",
+        "total_reviews": None,
+        "top_themes": [],
+        "repeated": [],
+        "actions": [],
+    }
+    if lines and lines[0].startswith("Weekly product pulse: "):
+        out["week_label"] = lines[0].split(": ", 1)[1]
+    section = "head"
+    for line in lines[1:]:
+        text = line.strip()
+        if not text:
+            continue
+        if text.startswith("Top themes (from "):
+            section = "themes"
+            m = re.search(r"from (\d+)", text)
+            out["total_reviews"] = int(m.group(1)) if m else None
+        elif text == "Asked repeatedly in chat this week:":
+            section = "repeated"
+        elif text == "Action ideas:":
+            section = "actions"
+        elif section == "head" and not out["headline"]:
+            out["headline"] = text
+        elif section == "themes":
+            m = _THEME_LINE.match(text)
+            if m:
+                out["top_themes"].append(
+                    {"name": m.group(2), "review_count": int(m.group(3)), "insight": m.group(4), "quote": None}
+                )
+            elif text.startswith('"') and text.endswith('"') and out["top_themes"]:
+                out["top_themes"][-1]["quote"] = text[1:-1]
+        elif section == "repeated":
+            m = _REPEAT_LINE.match(text)
+            if m:
+                out["repeated"].append({"text": m.group(1), "count": int(m.group(2))})
+        elif section == "actions":
+            out["actions"].append(re.sub(r"^\d+\. ", "", text))
+    return out

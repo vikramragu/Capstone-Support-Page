@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explainers — Investment Support Desk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CCFBF1',
+        'on-primary-container': '#0F514B',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#475569',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#7F1D1D',
+        'neutral': '#475569',
+        'on-neutral': '#FFFFFF',
+        'neutral-container': '#F1F5F9',
+        'on-neutral-container': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside class="hidden lg:flex lg:w-64 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex flex-col">
+        <span class="font-headline text-title-md text-on-surface">Investment Support Desk</span>
+        <span class="font-body text-label-sm text-on-surface-variant">for Groww investors</span>
+      </div>
+      <nav aria-label="Staff navigation" class="flex-1 p-gutter-sm flex flex-col gap-gutter-xs">
+        <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span><span>Weekly Pulse</span></a>
+        <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">rate_review</span><span>Review Queue</span></a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">task_alt</span><span>Approvals</span></span><span class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums">2</span></a>
+        <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">database</span><span>Sources</span></a>
+        <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span><span>Explainers</span></a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">flag</span><span>Flagged Facts</span></span><span class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums">1</span></a>
+        <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span><span>FAQ</span></a>
+        <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">playlist_remove</span><span>Gap Log</span></a>
+        <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">fact_check</span><span>Evaluation</span></a>
+      </nav>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <div class="lg:hidden bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center gap-gutter-sm overflow-x-auto">
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-label text-label-sm shrink-0">Weekly Pulse</a>
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-label text-label-sm shrink-0">Review Queue</a>
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-label text-label-sm shrink-0">Approvals (2)</a>
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">Explainers</a>
+      </div>
+
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <h1 class="font-headline text-headline-md text-on-surface">Explainers</h1>
+        <div class="flex items-center gap-gutter-md">
+          <select aria-label="Select week" class="rounded border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface tabular-nums">
+            <option selected>Week of 23 Nov 2026</option>
+            <option>Week of 16 Nov 2026</option>
+          </select>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-label-md">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">logout</span>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg max-w-5xl w-full mx-auto flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <p class="font-body text-body-md text-on-surface-variant">Short, source-backed explainers generated from weekly Play Store confusion and reused in public chat.</p>
+          <button id="toggle-exp-empty" type="button" class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface-variant">Preview empty state</button>
+        </div>
+
+        <div id="exp-list" class="flex flex-col gap-gutter-md">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-on-surface">Withdrawal timelines for Groww accounts</h2>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">Week of 23 Nov 2026</span>
+              </div>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span>
+                <span>Used in chat</span>
+              </span>
+            </header>
+            <ul class="list-disc pl-gutter-md flex flex-col gap-gutter-xs font-body text-body-sm text-on-surface">
+              <li>Withdrawals from Groww balance to your verified bank account usually settle within 1 working day.</li>
+              <li>Requests placed on bank holidays or weekends process on the next banking day.</li>
+              <li>Mutual fund redemptions settle separately based on scheme type (T+1 to T+3 working days).</li>
+              <li>Instant redemption is available only for eligible liquid funds up to ₹50,000 per day.</li>
+            </ul>
+            <div class="flex flex-wrap gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+              <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface">
+                <span>Groww Help: Withdraw money from Groww balance</span>
+                <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+              </a>
+              <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface">
+                <span>Groww Help: Mutual fund redemption timeline</span>
+                <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-on-surface">UPI mandate troubleshooting for SIPs</h2>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">Week of 16 Nov 2026</span>
+              </div>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">schedule</span>
+                <span>Pending approval</span>
+              </span>
+            </header>
+            <ul class="list-disc pl-gutter-md flex flex-col gap-gutter-xs font-body text-body-sm text-on-surface">
+              <li>Approve the UPI autopay request inside your UPI app within 15 minutes of starting a mandate.</li>
+              <li>Mandates above ₹15,000 require UPI PIN confirmation before each debit.</li>
+            </ul>
+            <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+              <a href="#" class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-label text-label-md">Review in Approvals</a>
+            </footer>
+          </article>
+        </div>
+
+        <div id="exp-empty" class="hidden bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">description</span>
+          <h2 class="font-title text-title-md text-on-surface">No explainers for this filter</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Explainers are drafted automatically when weekly reviews show a recurring product confusion.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    document.getElementById('toggle-exp-empty').addEventListener('click', () => {
+      document.getElementById('exp-list').classList.toggle('hidden');
+      document.getElementById('exp-empty').classList.toggle('hidden');
+    });
+  </script>
+
+
+</body></html>

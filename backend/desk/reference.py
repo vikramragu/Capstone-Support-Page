@@ -136,3 +136,14 @@ PRICING_PAGES: dict[str, str] = {
     "futures_and_options": "https://groww.in/pricing/futures-and-options",
     "mutual_funds": "https://groww.in/pricing/mutual-funds",
 }
+
+# Suggested questions for an empty chat (architecture.md 3). Each was run through the full
+# pipeline on 8 Dec 2026 and got a cited answer. Seeded once; staff edit them afterwards.
+STARTER_QUESTIONS: tuple[tuple[str, str], ...] = (
+    ("What is the exit load of HDFC Mid Cap Fund?", "fund_facts"),
+    ("What is the expense ratio of HDFC Flexi Cap Fund?", "fund_facts"),
+    ("How do I cancel my SIP?", "how_to"),
+    ("How do I withdraw money from my Groww balance?", "how_to"),
+    ("What is Groww's brokerage on stocks?", "charges"),
+    ("Are there any charges for investing in mutual funds on Groww?", "charges"),
+)

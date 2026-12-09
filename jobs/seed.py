@@ -1,5 +1,6 @@
-"""Load the reference data: the 20 schemes, excluded sources and the education
-links (each link is opened to confirm it still loads). Safe to run again.
+"""Load the reference data: the 20 schemes, excluded sources, the education
+links (each link is opened to confirm it still loads) and the starter suggested
+questions (only while the table is empty, so staff edits are kept). Safe to run again.
 
     uv run python -m jobs.seed
 """
@@ -12,10 +13,10 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
 
 from desk.db import get_engine
-from desk.db.schema import edu_links, schemes, source_excluded
+from desk.db.schema import edu_links, schemes, source_excluded, suggested_questions
 from desk.guard.logging_filter import setup_logging
 from desk.ingest.common import PoliteClient, job_run, now
-from desk.reference import EDU_LINKS, EXCLUDED_SOURCES, SCHEMES
+from desk.reference import EDU_LINKS, EXCLUDED_SOURCES, SCHEMES, STARTER_QUESTIONS
 
 log = logging.getLogger("jobs.seed")
 
@@ -40,6 +41,11 @@ def run(engine: sa.Engine | None = None, http: PoliteClient | None = None) -> di
                     insert(source_excluded)
                     .values(url=url, reason=reason)
                     .on_conflict_do_update(index_elements=[source_excluded.c.url], set_={"reason": reason})
+                )
+            if not conn.execute(sa.select(sa.func.count()).select_from(suggested_questions)).scalar_one():
+                conn.execute(
+                    sa.insert(suggested_questions),
+                    [{"text": t, "category": c, "sort_order": i} for i, (t, c) in enumerate(STARTER_QUESTIONS)],
                 )
 
         ok = 0

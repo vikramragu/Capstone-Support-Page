@@ -85,7 +85,9 @@ def _clear_week(conn: sa.Connection, week_start: date) -> None:
     conn.execute(sa.delete(themes).where(themes.c.week_start == week_start))
 
 
-def run_week(ctx: AgentContext, week_start: date, *, replace: bool = False, sleep=None) -> WeeklyResult:
+def run_week(
+    ctx: AgentContext, week_start: date, *, replace: bool = False, sleep=None, fetch_failed: bool = False
+) -> WeeklyResult:
     s = ctx.settings
     out = WeeklyResult(week_start=week_start)
     ctx.budget = Budget(seconds=3600, max_rounds=10, max_tool_calls=50)
@@ -176,7 +178,17 @@ def run_week(ctx: AgentContext, week_start: date, *, replace: bool = False, slee
         body = pulse.markdown()
         pulse_id = conn.execute(
             sa.insert(pulses)
-            .values(week_start=week_start, body_md=body, word_count=pulse.word_count(), status="pending_approval")
+            .values(
+                week_start=week_start,
+                body_md=body,
+                word_count=pulse.word_count(),
+                status="pending_approval",
+                details=pulse.details(
+                    with_topic=out.summary.get("with_topic"),
+                    themes_total=len(all_themes),
+                    fetch_failed=fetch_failed,
+                ),
+            )
             .returning(pulses.c.id)
         ).scalar_one()
         explainer_id, preview = None, None

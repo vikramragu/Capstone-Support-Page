@@ -21,6 +21,7 @@ class Reply:
     notice: str | None = None  # shown separately, e.g. "personal details removed"
     flags: list[str] = field(default_factory=list)
     built_by: str = "code"  # code or writer
+    follow_ups: list[str] = field(default_factory=list)  # suggestion chips, built by code (architecture.md 3)
 
     @property
     def factual(self) -> bool:
@@ -44,6 +45,21 @@ FACT_LABELS = {
     "risk_level": "risk level",
     "objective": "investment objective",
 }
+FOLLOW_UP_ORDER = ["exit_load", "min_sip", "expense_ratio", "nav", "risk_level", "lock_in"]
+
+
+def follow_ups(scheme_name: str, asked: list[str], first: list[tuple[str, str]] | None = None, n: int = 2) -> list[str]:
+    """Up to n follow-up questions from templates: what the reply offered first, then common facts not asked."""
+    out = [f"What is the {FACT_LABELS[f]} of {name}?" for f, name in (first or []) if f in FACT_LABELS]
+    for f in FOLLOW_UP_ORDER:
+        if len(out) >= n:
+            break
+        q = f"What is the {FACT_LABELS[f]} of {scheme_name}?"
+        if f not in asked and q not in out:
+            out.append(q)
+    return out[:n]
+
+
 DB_FACT = {"expense_ratio": "expense_ratio_total", "lock_in": "lock_in_months"}  # route name -> fund_facts type
 
 

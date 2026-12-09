@@ -1,0 +1,699 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ask the Agent (Desktop) — Investment Support Desk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CCFBF1',
+        'on-primary-container': '#0F514B',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#475569',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#7F1D1D',
+        'neutral': '#475569',
+        'on-neutral': '#FFFFFF',
+        'neutral-container': '#F1F5F9',
+        'on-neutral-container': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="max-w-6xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col">
+          <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Investment Support Desk</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">for Groww investors</span>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <button id="toggle-faq-btn" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">help</span>
+            <span data-design-text-token="label-lg">FAQ</span>
+          </button>
+          <button id="staff-signin-btn" type="button" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-md">Staff sign-in</span>
+          </button>
+        </div>
+      </div>
+      <!-- Permanent Notice -->
+      <div class="bg-surface-container-low border-t border-outline-variant">
+        <div class="max-w-6xl mx-auto px-gutter-lg py-gutter-sm flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-md text-primary shrink-0" aria-hidden="true">verified_user</span>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Facts only, from official sources. Not investment advice. Please don&#39;t share your PAN, Aadhaar, account number or OTP.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- View Mode Switcher (for testing all prompt states cleanly) -->
+    <div class="bg-surface-container-lowest border-b border-outline-variant">
+      <div class="max-w-6xl mx-auto px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">View state:</span>
+          <button type="button" data-mode="empty" class="mode-btn px-gutter-sm py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Empty state</button>
+          <button type="button" data-mode="chat" class="mode-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label text-label-sm">Sample conversation (all reply types)</button>
+          <button type="button" data-mode="errors" class="mode-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label text-label-sm">Errors &amp; limits</button>
+          <button type="button" data-mode="skeleton" class="mode-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label text-label-sm">Skeleton loading</button>
+          <button type="button" data-mode="staff-only" class="mode-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label text-label-sm">Staff-only gate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-lg py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+      <!-- Left / Center Chat Column -->
+      <section id="chat-column" class="lg:col-span-8 flex flex-col gap-gutter-lg">
+        <!-- Empty State View -->
+        <div id="view-empty" class="flex flex-col gap-gutter-lg">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">chat_bubble_outline</span>
+              <h1 class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+                Ask about HDFC mutual fund facts, how to do things on Groww, or Groww charges
+              </h1>
+            </div>
+            <p class="font-body text-body-md text-on-surface-variant max-w-prose" data-design-text-token="body-md">
+              Every answer is facts-only (up to 3 sentences), cites one official source, and shows its last updated date.
+            </p>
+          </div>
+
+          <!-- Input Box -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+            <label for="chat-input-empty" class="sr-only">Ask a factual question</label>
+            <div class="flex items-start gap-gutter-sm">
+              <textarea id="chat-input-empty" rows="2" placeholder="Ask about NAV, exit load, expense ratio, SIP steps, or Groww charges..." class="flex-1 rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-1 focus:ring-primary resize-none"></textarea>
+              <button id="send-empty-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+                <span data-design-text-token="label-lg">Ask</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="input-error-empty" class="font-body text-body-sm text-error hidden" data-design-text-token="body-sm">Please type a question</span>
+              <span id="char-count-empty" class="font-label text-label-sm text-on-surface-variant tabular-nums ml-auto" data-design-text-token="label-sm">0 / 300</span>
+            </div>
+          </div>
+
+          <!-- Most asked this week -->
+          <div class="bg-primary-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-primary-container" aria-hidden="true">trending_up</span>
+              <h2 class="font-title text-title-md text-on-primary-container" data-design-text-token="title-md">Most asked this week</h2>
+            </div>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <button type="button" data-ask="What is the expense ratio of HDFC Flexi Cap Fund?" class="faq-trigger inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">What is the expense ratio of HDFC Flexi Cap Fund?</span>
+                <span class="px-gutter-xs py-0.5 rounded-full bg-surface-container-low font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">asked 7 times</span>
+              </button>
+              <button type="button" data-ask="How do I cancel my SIP?" class="faq-trigger inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">How do I cancel my SIP?</span>
+                <span class="px-gutter-xs py-0.5 rounded-full bg-surface-container-low font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">asked 5 times</span>
+              </button>
+              <button type="button" data-ask="What is Groww&#39;s brokerage on stocks?" class="faq-trigger inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">What is Groww&#39;s brokerage on stocks?</span>
+                <span class="px-gutter-xs py-0.5 rounded-full bg-surface-container-low font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">asked 4 times</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Frequently Asked Questions -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Frequently asked questions</h2>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Tap a question to get the answer with its source.</p>
+            </div>
+
+            <!-- Tabs -->
+            <div role="tablist" aria-label="FAQ groups" class="inline-flex flex-wrap items-center gap-gutter-xs p-gutter-xs rounded bg-surface-container-low border border-outline-variant self-start">
+              <button type="button" role="tab" aria-selected="true" data-faq-tab="fund-facts" class="faq-tab-btn px-gutter-md py-gutter-xs rounded-sm bg-surface-container-lowest text-on-surface shadow-sm font-label text-label-md">Fund facts</button>
+              <button type="button" role="tab" aria-selected="false" data-faq-tab="how-to" class="faq-tab-btn px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md">How-to on Groww</button>
+              <button type="button" role="tab" aria-selected="false" data-faq-tab="charges" class="faq-tab-btn px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md">Groww charges</button>
+            </div>
+
+            <!-- Tab Panels -->
+            <div id="faq-panel-fund-facts" class="faq-panel flex flex-col gap-gutter-sm">
+              <button type="button" data-ask="What is the exit load of HDFC Mid Cap Fund?" class="faq-trigger bg-surface border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-surface-container-low text-left transition-colors duration-state-change">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">What is the exit load of HDFC Mid Cap Fund?</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+              </button>
+              <button type="button" data-ask="What is the expense ratio of HDFC Flexi Cap Fund?" class="faq-trigger bg-surface border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-surface-container-low text-left transition-colors duration-state-change">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">What is the expense ratio of HDFC Flexi Cap Fund?</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+
+            <div id="faq-panel-how-to" class="faq-panel hidden flex flex-col gap-gutter-sm">
+              <button type="button" data-ask="How do I cancel my SIP?" class="faq-trigger bg-surface border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-surface-container-low text-left transition-colors duration-state-change">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">How do I cancel my SIP?</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+              </button>
+              <button type="button" data-ask="How do I withdraw money from my Groww balance?" class="faq-trigger bg-surface border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-surface-container-low text-left transition-colors duration-state-change">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">How do I withdraw money from my Groww balance?</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+
+            <div id="faq-panel-charges" class="faq-panel hidden flex flex-col gap-gutter-sm">
+              <button type="button" data-ask="What is Groww&#39;s brokerage on stocks?" class="faq-trigger bg-surface border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-surface-container-low text-left transition-colors duration-state-change">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">What is Groww&#39;s brokerage on stocks?</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+              </button>
+              <button type="button" data-ask="Are there any charges for investing in mutual funds on Groww?" class="faq-trigger bg-surface border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-surface-container-low text-left transition-colors duration-state-change">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Are there any charges for investing in mutual funds on Groww?</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Chat Thread View -->
+        <div id="view-chat" class="hidden flex flex-col gap-gutter-md">
+          <div id="chat-messages" class="flex flex-col gap-gutter-md">
+            <!-- 1. Fact reply + privacy banner -->
+            <div class="flex flex-col items-end gap-gutter-xs">
+              <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl">
+                <p class="font-body text-body-md" data-design-text-token="body-md">What is the expense ratio of HDFC Flexi Cap Fund?</p>
+              </div>
+              <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded bg-warning-container text-on-warning-container">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">privacy_tip</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">We removed personal details from your message.</span>
+              </div>
+            </div>
+
+            <!-- Bot Fact Reply -->
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm max-w-2xl flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">
+                The total expense ratio of HDFC Flexi Cap Fund (Direct Plan, since no plan was mentioned) is 0.74%, as on 01 Dec 2026.
+              </p>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container font-label text-label-sm">
+                  <span data-design-text-token="label-sm">AMFI: expense ratios of mutual fund schemes</span>
+                  <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+                </a>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Last updated 01 Dec 2026</span>
+              </div>
+              <div class="flex flex-wrap gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-sm">What is the exit load of HDFC Flexi Cap Fund?</button>
+                <button type="button" class="px-gutter-sm py-gutter-xs rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-sm">What is the minimum SIP amount of HDFC Flexi Cap Fund?</button>
+              </div>
+            </article>
+
+            <!-- 2. NAV Reply -->
+            <div class="flex justify-end">
+              <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl">
+                <p class="font-body text-body-md" data-design-text-token="body-md">What is the NAV of HDFC Liquid Fund?</p>
+              </div>
+            </div>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm max-w-2xl flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">
+                The NAV of HDFC Liquid Fund (Direct Plan, Growth Option) is ₹5,123.4567 as on 05 Dec 2026.
+              </p>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container font-label text-label-sm">
+                  <span data-design-text-token="label-sm">AMFI: NAV data</span>
+                  <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+                </a>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Last updated 05 Dec 2026</span>
+              </div>
+            </article>
+
+            <!-- 3. Two-fund question -->
+            <div class="flex justify-end">
+              <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl">
+                <p class="font-body text-body-md" data-design-text-token="body-md">What is the exit load of HDFC Mid Cap Fund and HDFC Small Cap Fund?</p>
+              </div>
+            </div>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm max-w-2xl flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">
+                HDFC Mid Cap Fund has an exit load of 1% if redeemed within 1 year from the date of allotment. Ask me about HDFC Small Cap Fund next and I&#39;ll answer that too.
+              </p>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container font-label text-label-sm">
+                  <span data-design-text-token="label-sm">Groww Scheme Page: HDFC Mid Cap Fund</span>
+                  <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+                </a>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Last updated 01 Dec 2026</span>
+              </div>
+            </article>
+
+            <!-- 4. How-to reply + Staff Updated label -->
+            <div class="flex justify-end">
+              <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl">
+                <p class="font-body text-body-md" data-design-text-token="body-md">How do I cancel my SIP?</p>
+              </div>
+            </div>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm max-w-2xl flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                To cancel an ongoing SIP, go to Mutual Funds, select the SIPs tab, choose the SIP, tap Cancel SIP, pick a reason and confirm.
+              </p>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container font-label text-label-sm">
+                  <span data-design-text-token="label-sm">Groww Help: How can I cancel an ongoing SIP?</span>
+                  <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+                </a>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Last updated 28 Nov 2026</span>
+              </div>
+              <div class="bg-success-container text-on-success-container rounded px-gutter-sm py-gutter-xs flex items-start gap-gutter-xs">
+                <span class="material-symbols-outlined text-label-lg shrink-0" aria-hidden="true">edit_note</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">Updated by support</span>
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Cancellation applies to future instalments; instalments due within 2 working days may still process.</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- 5. Clarifying question (no link, no date) -->
+            <div class="flex justify-end">
+              <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl">
+                <p class="font-body text-body-md" data-design-text-token="body-md">How do I withdraw my money?</p>
+              </div>
+            </div>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm max-w-2xl flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                Do you mean withdrawing money from your Groww balance, or redeeming a mutual fund?
+              </p>
+              <div class="flex flex-wrap gap-gutter-sm">
+                <button type="button" class="px-gutter-md py-gutter-xs rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-sm">Withdraw from Groww balance</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded-full bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-sm">Redeem a mutual fund</button>
+              </div>
+            </article>
+
+            <!-- 6. Refusal -->
+            <div class="flex justify-end">
+              <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl">
+                <p class="font-body text-body-md" data-design-text-token="body-md">Which fund is better: HDFC Mid Cap or Small Cap?</p>
+              </div>
+            </div>
+            <article class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md max-w-2xl flex flex-col gap-gutter-sm">
+              <div class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">shield</span>
+                <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                  I only share verified scheme facts and cannot compare funds or recommend which one is better.
+                </p>
+              </div>
+              <a href="#" class="bg-surface-container-lowest border border-outline-variant rounded px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm hover:bg-surface transition-colors">
+                <span class="font-label text-label-md text-primary" data-design-text-token="label-md">AMFI investor education</span>
+                <span class="material-symbols-outlined text-label-lg text-on-surface-variant" aria-hidden="true">open_in_new</span>
+              </a>
+            </article>
+
+            <!-- 7. Not covered + Withdrawn by support -->
+            <div class="flex justify-end">
+              <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl">
+                <p class="font-body text-body-md" data-design-text-token="body-md">What is the Nifty 50 price target for 2027?</p>
+              </div>
+            </div>
+            <article class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md max-w-2xl flex flex-col gap-gutter-xs">
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+                This isn&#39;t covered by my sources.
+              </p>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Searched: Groww Help Center, AMFI NAV data</span>
+            </article>
+
+            <!-- Withdrawn reply example -->
+            <article class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md max-w-2xl opacity-75 flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-on-surface-variant line-through" data-design-text-token="body-md">
+                Earlier automated summary of NFO allotment timeline.
+              </p>
+              <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-error-container text-on-error-container self-start">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">block</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Withdrawn by support – please don&#39;t rely on this answer.</span>
+              </div>
+            </article>
+
+            <!-- Dynamic Answering Progress Bubble -->
+            <div id="dynamic-thread" class="flex flex-col gap-gutter-md"></div>
+          </div>
+
+          <!-- Persistent Chat Input -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <textarea id="chat-input-active" rows="2" placeholder="Ask a follow-up question..." class="flex-1 rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-1 focus:ring-primary resize-none"></textarea>
+              <button id="send-active-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+                <span data-design-text-token="label-lg">Ask</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="input-error-active" class="font-body text-body-sm text-error hidden" data-design-text-token="body-sm">Please type a question</span>
+              <span id="char-count-active" class="font-label text-label-sm text-on-surface-variant tabular-nums ml-auto" data-design-text-token="label-sm">0 / 300</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Errors & Limits View -->
+        <div id="view-errors" class="hidden flex flex-col gap-gutter-md">
+          <div class="bg-error-container border border-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm text-on-error-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">wifi_off</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Connection lost</span>
+            </div>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container-low">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">refresh</span>
+              <span data-design-text-token="label-md">Retry</span>
+            </button>
+          </div>
+
+          <div class="bg-warning-container border border-outline-variant rounded-md p-gutter-md flex items-center gap-gutter-sm text-on-warning-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">hourglass_top</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">We&#39;re busy, please try again shortly</span>
+          </div>
+
+          <div class="bg-warning-container border border-outline-variant rounded-md p-gutter-md flex items-center gap-gutter-sm text-on-warning-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">speed</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">You&#39;ve asked a lot of questions – please wait a minute</span>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+            <textarea rows="2" class="w-full rounded border border-error bg-surface text-on-surface font-body text-body-md px-gutter-md py-gutter-sm resize-none">Tell me everything about all 20 HDFC mutual funds including NAV, exit load, expense ratio, minimum SIP, benchmark, fund manager, and also compare them with each other across 10 years of history and explain every Groww brokerage and DP charge in full detail for stocks, F&amp;O, IPOs, and mutual funds...</textarea>
+            <div class="flex items-center justify-between">
+              <span class="font-body text-body-sm text-error" data-design-text-token="body-sm">Please shorten your question to 300 characters or fewer.</span>
+              <span class="font-label text-label-sm text-error tabular-nums" data-design-text-token="label-sm">318 / 300</span>
+            </div>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+            <textarea rows="2" placeholder="Ask a question..." class="w-full rounded border border-error bg-surface text-on-surface font-body text-body-md px-gutter-md py-gutter-sm resize-none"></textarea>
+            <div class="flex items-center justify-between">
+              <span class="font-body text-body-sm text-error" data-design-text-token="body-sm">Please type a question</span>
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">0 / 300</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skeleton Loading View -->
+        <div id="view-skeleton" class="hidden flex flex-col gap-gutter-md">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="h-6 w-2/3 rounded bg-surface-container-low"></div>
+            <div class="h-4 w-full rounded bg-surface-container-low"></div>
+            <div class="h-4 w-4/5 rounded bg-surface-container-low"></div>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <div class="h-5 w-1/3 rounded bg-surface-container-low"></div>
+            <div class="h-10 w-full rounded bg-surface-container-low"></div>
+            <div class="h-10 w-full rounded bg-surface-container-low"></div>
+          </div>
+        </div>
+
+        <!-- Staff-only Gate View -->
+        <div id="view-staff-only" class="hidden">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl shadow-sm max-w-md mx-auto flex flex-col gap-gutter-md text-center items-center">
+            <div class="w-12 h-12 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">lock</span>
+            </div>
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Sign in to use the chat</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+              Public access is currently paused. Internal staff can sign in with the team password to test replies.
+            </p>
+            <div class="w-full flex flex-col gap-gutter-sm text-left">
+              <label for="staff-pass" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Team password</label>
+              <input id="staff-pass" type="password" value="••••••••••••" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">login</span>
+              <span data-design-text-token="label-lg">Sign in</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collapsible Right FAQ Panel (Desktop) -->
+      <aside id="faq-side-panel" class="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Frequently asked questions</h2>
+          <button id="close-faq-panel" type="button" aria-label="Collapse FAQ panel" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant text-on-surface-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          Tap a question to get the answer with its source.
+        </p>
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Fund facts</span>
+          <button type="button" data-ask="What is the exit load of HDFC Mid Cap Fund?" class="faq-trigger bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between gap-gutter-sm hover:bg-surface-container-low text-left">
+            <span class="font-body text-body-sm text-on-surface">What is the exit load of HDFC Mid Cap Fund?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" data-ask="What is the expense ratio of HDFC Flexi Cap Fund?" class="faq-trigger bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between gap-gutter-sm hover:bg-surface-container-low text-left">
+            <span class="font-body text-body-sm text-on-surface">What is the expense ratio of HDFC Flexi Cap Fund?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <span class="font-label text-label-sm text-on-surface-variant pt-gutter-xs" data-design-text-token="label-sm">How-to on Groww</span>
+          <button type="button" data-ask="How do I cancel my SIP?" class="faq-trigger bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between gap-gutter-sm hover:bg-surface-container-low text-left">
+            <span class="font-body text-body-sm text-on-surface">How do I cancel my SIP?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" data-ask="How do I withdraw money from my Groww balance?" class="faq-trigger bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between gap-gutter-sm hover:bg-surface-container-low text-left">
+            <span class="font-body text-body-sm text-on-surface">How do I withdraw money from my Groww balance?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <span class="font-label text-label-sm text-on-surface-variant pt-gutter-xs" data-design-text-token="label-sm">Groww charges</span>
+          <button type="button" data-ask="What is Groww&#39;s brokerage on stocks?" class="faq-trigger bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between gap-gutter-sm hover:bg-surface-container-low text-left">
+            <span class="font-body text-body-sm text-on-surface">What is Groww&#39;s brokerage on stocks?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" data-ask="Are there any charges for investing in mutual funds on Groww?" class="faq-trigger bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between gap-gutter-sm hover:bg-surface-container-low text-left">
+            <span class="font-body text-body-sm text-on-surface">Are there any charges for investing in mutual funds on Groww?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const modes = ['empty', 'chat', 'errors', 'skeleton', 'staff-only'];
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const faqPanel = document.getElementById('faq-side-panel');
+    const chatColumn = document.getElementById('chat-column');
+
+    function setMode(target) {
+      modes.forEach((m) => {
+        const el = document.getElementById('view-' + m);
+        if (el) el.classList.toggle('hidden', m !== target);
+      });
+      modeBtns.forEach((btn) => {
+        const active = btn.dataset.mode === target;
+        btn.className = active
+          ? 'mode-btn px-gutter-sm py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm'
+          : 'mode-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label text-label-sm';
+      });
+    }
+
+    modeBtns.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+    document.getElementById('staff-signin-btn').addEventListener('click', () => setMode('staff-only'));
+
+    document.getElementById('toggle-faq-btn').addEventListener('click', () => {
+      faqPanel.classList.toggle('hidden');
+      chatColumn.classList.toggle('lg:col-span-8');
+      chatColumn.classList.toggle('lg:col-span-12');
+    });
+
+    document.getElementById('close-faq-panel').addEventListener('click', () => {
+      faqPanel.classList.add('hidden');
+      chatColumn.classList.remove('lg:col-span-8');
+      chatColumn.classList.add('lg:col-span-12');
+    });
+
+    // FAQ tabs
+    document.querySelectorAll('.faq-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.faqTab;
+        document.querySelectorAll('.faq-tab-btn').forEach((b) => {
+          const active = b.dataset.faqTab === target;
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+          b.className = active
+            ? 'faq-tab-btn px-gutter-md py-gutter-xs rounded-sm bg-surface-container-lowest text-on-surface shadow-sm font-label text-label-md'
+            : 'faq-tab-btn px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md';
+        });
+        document.querySelectorAll('.faq-panel').forEach((p) => {
+          p.classList.toggle('hidden', p.id !== 'faq-panel-' + target);
+        });
+      });
+    });
+
+    // Trigger question with progress steps
+    const answers = {
+      'What is the exit load of HDFC Mid Cap Fund?': {
+        text: 'HDFC Mid Cap Fund has an exit load of 1% if redeemed within 1 year from the date of allotment.',
+        source: 'Groww Scheme Page: HDFC Mid Cap Fund',
+        date: 'Last updated 01 Dec 2026'
+      },
+      'What is the expense ratio of HDFC Flexi Cap Fund?': {
+        text: 'The total expense ratio of HDFC Flexi Cap Fund (Direct Plan, since no plan was mentioned) is 0.74%, as on 01 Dec 2026.',
+        source: 'AMFI: expense ratios of mutual fund schemes',
+        date: 'Last updated 01 Dec 2026'
+      },
+      'How do I cancel my SIP?': {
+        text: 'To cancel an ongoing SIP, go to Mutual Funds, select the SIPs tab, choose the SIP, tap Cancel SIP, pick a reason and confirm.',
+        source: 'Groww Help: How can I cancel an ongoing SIP?',
+        date: 'Last updated 28 Nov 2026'
+      }
+    };
+
+    function askQuestion(question) {
+      setMode('chat');
+      const thread = document.getElementById('dynamic-thread');
+      const userWrap = document.createElement('div');
+      userWrap.className = 'flex justify-end';
+      userWrap.innerHTML = `<div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-xl"><p class="font-body text-body-md">${question}</p></div>`;
+      thread.appendChild(userWrap);
+
+      const botCard = document.createElement('article');
+      botCard.className = 'bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm max-w-2xl flex flex-col gap-gutter-sm';
+      botCard.innerHTML = `
+        <div class="flex flex-col gap-gutter-xs text-body-sm text-on-surface-variant">
+          <div class="step-1 flex items-center gap-gutter-xs text-primary"><span class="material-symbols-outlined text-label-lg">check_circle</span><span>Understanding your question</span></div>
+          <div class="step-2 flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-label-lg">radio_button_unchecked</span><span>Checking fund facts</span></div>
+          <div class="step-3 flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-label-lg">radio_button_unchecked</span><span>Checking the answer</span></div>
+        </div>
+      `;
+      thread.appendChild(botCard);
+
+      setTimeout(() => {
+        botCard.querySelector('.step-2').classList.add('text-primary');
+        botCard.querySelector('.step-2 .material-symbols-outlined').textContent = 'check_circle';
+      }, 450);
+      setTimeout(() => {
+        botCard.querySelector('.step-3').classList.add('text-primary');
+        botCard.querySelector('.step-3 .material-symbols-outlined').textContent = 'check_circle';
+      }, 900);
+      setTimeout(() => {
+        const res = answers[question] || {
+          text: 'Verified factual answer from official Groww and AMFI records.',
+          source: 'Groww Help Center',
+          date: 'Last updated 05 Dec 2026'
+        };
+        botCard.innerHTML = `
+          <p class="font-body text-body-md text-on-surface tabular-nums">${res.text}</p>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">
+              <span>${res.source}</span>
+              <span class="material-symbols-outlined text-label-md text-on-surface-variant">open_in_new</span>
+            </a>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums">${res.date}</span>
+          </div>
+        `;
+      }, 1350);
+    }
+
+    document.querySelectorAll('.faq-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => askQuestion(btn.dataset.ask));
+    });
+
+    function wireInput(inputId, btnId, errorId, countId) {
+      const input = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      const err = document.getElementById(errorId);
+      const cnt = document.getElementById(countId);
+      input.addEventListener('input', () => {
+        const len = input.value.length;
+        cnt.textContent = `${len} / 300`;
+        cnt.classList.toggle('text-error', len > 300);
+        cnt.classList.toggle('text-on-surface-variant', len <= 300);
+        if (len > 0) err.classList.add('hidden');
+      });
+      btn.addEventListener('click', () => {
+        const val = input.value.trim();
+        if (!val) {
+          err.classList.remove('hidden');
+          return;
+        }
+        if (val.length > 300) return;
+        input.value = '';
+        cnt.textContent = '0 / 300';
+        askQuestion(val);
+      });
+    }
+    wireInput('chat-input-empty', 'send-empty-btn', 'input-error-empty', 'char-count-empty');
+    wireInput('chat-input-active', 'send-active-btn', 'input-error-active', 'char-count-active');
+  </script>
+
+
+</body></html>

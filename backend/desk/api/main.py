@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from desk.api import chat, staff
+from desk.api import chat, staff, staff_data
 from desk.config import get_settings
 from desk.db import get_engine
 from desk.guard.logging_filter import setup_logging
@@ -23,10 +23,11 @@ log = logging.getLogger("desk.api")
 app = FastAPI(title="Investment Support Desk", version="0.1.0")
 app.include_router(chat.router)
 app.include_router(staff.router)
+app.include_router(staff_data.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
-    allow_methods=["GET", "POST"],  # AC-05: only the frontend's own origin is allowed
+    allow_methods=["GET", "POST", "PATCH"],  # AC-05: only the frontend's own origin is allowed
     allow_headers=["Authorization", "Content-Type"],
 )
 

@@ -48,6 +48,7 @@ class Answer:
     flagged: bool = False
     error: str | None = None  # empty, too_long, rate_limited, unavailable
     repeated: bool = False
+    follow_ups: list[str] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
 
     def public(self) -> dict:
@@ -326,5 +327,6 @@ class Desk:
             last_updated=last_updated.isoformat() if last_updated else None,
             notice=reply.notice,
             flagged=bool(reply.flags),
+            follow_ups=reply.follow_ups if reply.reply_type == "fact" and not reply.flags else [],
             extra={"tokens": ctx.tokens},
         )

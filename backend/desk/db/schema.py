@@ -260,6 +260,12 @@ pulses = sa.Table(
     sa.Column(
         "status", sa.Text, nullable=False, server_default="draft", comment="draft, pending_approval, approved, rejected"
     ),
+    sa.Column(
+        "details",
+        JSONB,
+        comment="The pulse's parts for the staff screen: headline, themes with quotes, repeated questions, "
+        "actions, review counts, fetch status",
+    ),
     _created(),
 )
 

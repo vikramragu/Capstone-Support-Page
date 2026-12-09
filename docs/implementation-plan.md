@@ -251,6 +251,38 @@ What changed while building it (recorded in architecture.md 11.2):
 
 **Exit check:** every view in problem-statement.md sections 5 and 8 works against the real backend; staff screens are unreachable without the password.
 
+**Status: built 9 Dec 2026; waiting for review in a browser.** The React app in `frontend/` is built from the Google Stitch export (`frontend/design/`, 12 screens and a design-system file). 162 backend tests and 6 frontend tests pass; the type check and production build pass; every endpoint the screens call was checked against the running backend, including CORS and a streamed chat reply.
+
+| Screen | What it does |
+|---|---|
+| Ask the Agent (`/`) | FAQ groups and "Most asked this week"; progress steps, then the reviewed reply with one source chip, its date and up to 2 follow-up chips; refusal with an education link; "not covered"; privacy notice; "Updated by support" and "Withdrawn by support" (polled while open); connection lost with Retry; busy, rate limit, empty and too-long messages; a sign-in screen when the chat is staff-only; FAQ panel on desktop, bottom sheet on mobile |
+| Staff sign-in | Password with show/hide; wrong password; too many attempts; an expired session opens a sign-in dialog over the page, so unsaved edits stay (AC-02) |
+| Weekly Pulse | Week selector; status; KPIs; theme chart (Recharts); repeated questions; top 3 themes with quotes and a drawer listing every review by cluster (traceability); action ideas; explainer; full text; variants for no pulse, fewer than 3 themes, no explainer, review fetch failed |
+| Review Queue | Filters (flagged first), test-traffic toggle, type and status badges, trusted and stale badges, reviewer flags, routing note, approve, reject (confirm), edit panel with live checks; version conflicts and refused edits shown |
+| Approvals | Grouped by week; where and what for each action; approve and reject with a confirm dialog that says what will happen; running, done ("Open doc"), rejected and failed (reason, "Reconnect Google", Retry) |
+| Sources | Data freshness strip (last run of each job); fund facts, NAV, Groww charges and help pages, with search and fund filter; excluded pages with reasons |
+| Flagged Facts | Both values side by side; confirm, hide or correct (official link required); resolved history |
+| Explainers, FAQ, Gap Log, Evaluation | Explainers by status; FAQ add, edit, hide and reorder; gap log with "mark reviewed" and a note; evaluation placeholder until phase 6 |
+
+Backend added for the screens: `GET /chat/suggestions`, follow-up chips on fund-fact replies, the staff endpoints in `backend/desk/api/staff_data.py` (sources, explainers, flagged facts, FAQ, gap log), `GET /staff/status` (badges, data freshness, provider limit), `GET /staff/pulses` and `?week=`, `GET /staff/themes/{id}/reviews`, `pulses.details` (the pulse's parts as fields; older pulses are parsed from their text), and the weekly job continues when the review fetch fails (WL-05).
+
+Decisions made while building it:
+- **Components are written from the Stitch HTML** (`frontend/src/components/ui.tsx`) instead of installing shadcn/ui: the export already gives the exact Tailwind classes, so the screens match the design without a second component library.
+- **The message limit is the backend's** (`CHAT_MAX_CHARS`, 1,000), sent with the suggestions, not the 300 shown in the design.
+- **The staff area loads separately**, so the public chat doesn't download the chart library.
+- **A new chat session on every page load:** the agent remembers only the conversation on screen (the previous question and its fund, for follow-ups). Before, the session survived a refresh while the messages didn't, so a bare "NAV" was answered for a fund no longer shown.
+- **A staff edit stays visible in an open chat after a later approve;** only a reject replaces it with "Withdrawn by support" (found in browser testing).
+
+Not built: quick-reply chips under a clarifying question (the backend sends the question as text only).
+
+---|---|
+| Suggested questions | `GET /chat/suggestions`: the active starter list, and "Most asked this week" (groups asked 5 or more times with an active trusted answer and a support intent; FE-08, FE-11). Six starters seeded by `jobs.seed`, each checked through the full pipeline. Staff: `GET/POST /staff/suggestions`, `PATCH /staff/suggestions/{id}` (text, category, hide), `POST /staff/suggestions/order` |
+| Follow-up chips | Fund-fact replies carry up to 2 `follow_ups`, built by code from templates (the fact or fund the reply offered first, FN-06), no model call |
+| Sources panel | `GET /staff/sources`: every current fund fact and NAV with source link, date and status, Groww charges, help page counts |
+| Explainers view | `GET /staff/explainers` (approved by default: the ones the chat reuses) |
+| Flagged fund facts | `GET /staff/flagged-facts` (both values); `POST /staff/flagged-facts/{id}/resolve` with confirm, hide, or correct (a value plus an https link on amfiindia.com or groww.in). The Groww facts job keeps the decision while Groww shows the same value |
+| Gap log | `GET /staff/gaps`, `POST /staff/gaps/{id}/review` with a note |
+
 ---
 
 ## Phase 6: Evaluation and monitoring

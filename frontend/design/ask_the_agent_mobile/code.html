@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ask the Agent (Mobile) — Investment Support Desk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CCFBF1',
+        'on-primary-container': '#0F514B',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#475569',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#7F1D1D',
+        'neutral': '#475569',
+        'on-neutral': '#FFFFFF',
+        'neutral-container': '#F1F5F9',
+        'on-neutral-container': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col">
+          <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Investment Support Desk</span>
+          <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">for Groww investors</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button id="open-faq-sheet" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-label-lg text-primary" aria-hidden="true">help</span>
+            <span data-design-text-token="label-md">FAQ</span>
+          </button>
+          <a href="#" class="font-label text-label-sm text-on-surface-variant hover:text-primary" data-design-text-token="label-sm">Staff sign-in</a>
+        </div>
+      </div>
+      <!-- Permanent Notice -->
+      <div class="bg-surface-container-low border-t border-outline-variant px-gutter-md py-gutter-xs flex items-start gap-gutter-xs">
+        <span class="material-symbols-outlined text-label-lg text-primary shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
+        <p class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+          Facts only, from official sources. Not investment advice. Please don&#39;t share your PAN, Aadhaar, account number or OTP.
+        </p>
+      </div>
+    </header>
+
+    <!-- Mobile Chat & Empty State -->
+    <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md pb-28">
+      <!-- Greeting Card -->
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-sm text-on-surface text-balance" data-design-text-token="headline-sm">
+          Ask about HDFC mutual fund facts, how to do things on Groww, or Groww charges
+        </h1>
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          Tap a question to get the answer with its source.
+        </p>
+      </div>
+
+      <!-- Most asked this week -->
+      <div class="bg-primary-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-md text-on-primary-container" data-design-text-token="label-md">Most asked this week</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <button type="button" class="bg-surface-container-lowest border border-outline-variant rounded px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-sm text-left">
+            <span class="font-body text-body-sm text-on-surface">Expense ratio of HDFC Flexi Cap Fund</span>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums shrink-0">asked 7 times</span>
+          </button>
+          <button type="button" class="bg-surface-container-lowest border border-outline-variant rounded px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-sm text-left">
+            <span class="font-body text-body-sm text-on-surface">How do I cancel my SIP?</span>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums shrink-0">asked 5 times</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sample Fact Reply in Mobile -->
+      <div class="flex justify-end">
+        <div class="bg-primary text-on-primary rounded-md px-gutter-md py-gutter-sm max-w-[85%]">
+          <p class="font-body text-body-sm" data-design-text-token="body-sm">What is the expense ratio of HDFC Flexi Cap Fund?</p>
+        </div>
+      </div>
+
+      <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+        <p class="font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">
+          The total expense ratio of HDFC Flexi Cap Fund (Direct Plan, since no plan was mentioned) is 0.74%, as on 01 Dec 2026.
+        </p>
+        <div class="flex flex-wrap items-center gap-gutter-xs">
+          <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">
+            <span>AMFI: expense ratios</span>
+            <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+          </a>
+          <span class="font-label text-label-sm text-on-surface-variant tabular-nums">Last updated 01 Dec 2026</span>
+        </div>
+      </article>
+
+      <!-- Progress Steps Bubble -->
+      <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-xs font-body text-body-sm text-primary">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">check_circle</span>
+          <span>Understanding your question</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs font-body text-body-sm text-primary">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">check_circle</span>
+          <span>Checking fund facts</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">pending</span>
+          <span>Checking the answer</span>
+        </div>
+      </article>
+    </main>
+
+    <!-- Fixed Bottom Input Dock -->
+    <div class="fixed bottom-0 inset-x-0 z-20 bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <input type="text" placeholder="Ask a factual question..." class="flex-1 rounded border border-outline-variant bg-surface px-gutter-sm py-gutter-sm font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+        <button type="button" aria-label="Send question" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md">
+          <span data-design-text-token="label-md">Ask</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile FAQ Bottom Sheet -->
+    <div id="mobile-faq-sheet" class="hidden fixed inset-0 z-30 bg-on-surface/40 flex items-end">
+      <div class="w-full bg-surface-container-lowest rounded-t-lg border-t border-outline-variant p-gutter-md shadow-lg flex flex-col gap-gutter-md max-h-[663px] overflow-y-auto" data-stitch-vh="max-h-[663px]===max-h-[75vh]">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Frequently asked questions</h2>
+          <button id="close-faq-sheet" type="button" aria-label="Close FAQ sheet" class="w-8 h-8 rounded border border-outline-variant flex items-center justify-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant">Fund facts</span>
+          <button type="button" class="bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between text-left">
+            <span class="font-body text-body-sm text-on-surface">What is the exit load of HDFC Mid Cap Fund?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </button>
+          <span class="font-label text-label-sm text-on-surface-variant">How-to on Groww</span>
+          <button type="button" class="bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between text-left">
+            <span class="font-body text-body-sm text-on-surface">How do I withdraw money from my Groww balance?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </button>
+          <span class="font-label text-label-sm text-on-surface-variant">Groww charges</span>
+          <button type="button" class="bg-surface border border-outline-variant rounded px-gutter-sm py-gutter-sm flex items-center justify-between text-left">
+            <span class="font-body text-body-sm text-on-surface">Are there any charges for investing in mutual funds on Groww?</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sheet = document.getElementById('mobile-faq-sheet');
+    document.getElementById('open-faq-sheet').addEventListener('click', () => sheet.classList.remove('hidden'));
+    document.getElementById('close-faq-sheet').addEventListener('click', () => sheet.classList.add('hidden'));
+  </script>
+
+
+</body></html>

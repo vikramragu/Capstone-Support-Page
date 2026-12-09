@@ -381,6 +381,26 @@ def test_reject_removes_trusted_answer(engine, staff):  # RQ-03
         )
 
 
+def test_open_chat_sees_edit_after_approve_and_withdrawal(engine, staff):  # FE-03
+    """An edit stays visible to the open chat after a later approve; a rejection withdraws it."""
+    sid = f"test-{uuid.uuid4().hex}"
+    d = make_desk(engine, FakeGroq({"intent": "fund_fact", "funds": ["mid cap"], "facts": ["exit_load"]}))
+    rid = d.answer("mid cap exit load", session_id=sid, visitor="t", is_eval=False).reply_id
+    text = "For HDFC Mid Cap Fund, the exit load is 1% if redeemed within 1 year."
+
+    def seen():
+        (row,) = staff.get(f"/chat/sessions/{sid}/replies").json()
+        return row["updated_text"], row["withdrawn"]
+
+    assert seen() == (None, False)
+    assert staff.post(f"/staff/replies/{rid}/edit", json={"version": 1, "text": text}).status_code == 200
+    assert seen() == (text, False)
+    assert staff.post(f"/staff/replies/{rid}/approve", json={"version": 2}).status_code == 200
+    assert seen() == (text, False)  # still shown after approving the edit
+    assert staff.post(f"/staff/replies/{rid}/reject", json={"version": 3}).status_code == 200
+    assert seen() == (None, True)
+
+
 def test_staff_endpoints_need_a_token(engine):  # AC-03
     from desk.api.main import app
 

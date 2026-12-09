@@ -54,7 +54,7 @@ Every run is recorded in the `job_runs` table (ok, partial or failed). Jobs are 
 
 Postgres runs on port **5433** locally, because 5432 is often taken by other projects. Both ports are bound to 127.0.0.1 only.
 
-## API (phase 3)
+## API (phases 3 and 5)
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -63,6 +63,10 @@ Postgres runs on port **5433** locally, because 5432 is often taken by other pro
 | `POST /staff/login` | Staff | Shared password from `STAFF_PASSWORD`; returns a token valid for 12 hours |
 | `GET /staff/queue` | Staff | Review queue, flagged replies first, paged |
 | `POST /staff/replies/{id}/approve`, `/edit`, `/reject` | Staff | Each needs the reply's current `version`; approved and edited replies become trusted answers |
+| `GET /chat/suggestions` | Same as `/chat` | Starter questions and "Most asked this week" |
+| `GET /staff/sources`, `/staff/explainers`, `/staff/gaps` | Staff | Sources panel, explainers the chat reuses, "not covered" gap log |
+| `GET /staff/flagged-facts`, `POST /staff/flagged-facts/{id}/resolve` | Staff | Groww vs AMFI problems: confirm, hide or correct (with an official link) |
+| `GET/POST /staff/suggestions`, `PATCH /staff/suggestions/{id}`, `POST /staff/suggestions/order` | Staff | Edit, hide and reorder the suggested questions |
 
 Set `STAFF_PASSWORD` (and `STAFF_TOKEN_SECRET`) in `.env` before signing in. Run the phase 3 exit check with real models: `uv run python -m jobs.check_phase3`.
 
@@ -95,6 +99,17 @@ ENABLE_GMAIL_SEND=false npm start
 ```
 
 In this project's `.env`: `MCP_URL=http://127.0.0.1:8765/mcp`, `MCP_AUTH_TOKEN` (any long random value, for example from `openssl rand -hex 32`), `PULSE_DOC_ID` (the part of the doc link between `/d/` and `/edit`) and `PULSE_EMAIL_TO`.
+
+## Frontend (phase 5)
+
+```bash
+uv run uvicorn desk.api.main:app --reload     # backend on http://127.0.0.1:8000
+cd frontend && npm install && npm run dev      # app on http://localhost:5173 (staff area at /staff)
+npm test                                       # screen tests with a mocked backend
+VITE_API_URL=https://<backend> npm run build   # static build in frontend/dist; fails without VITE_API_URL
+```
+
+The screens are built from the Google Stitch export in `frontend/design/`. The dev server uses `localhost:5173`, the address the backend allows by default (`CORS_ORIGINS`).
 
 ## Rules that the code enforces
 

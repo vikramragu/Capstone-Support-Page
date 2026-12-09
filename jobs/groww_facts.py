@@ -56,6 +56,24 @@ def _record_check(conn, scheme_code, fact_type, for_date, a_src, a_val, b_src, b
     )  # fmt: skip
 
 
+def _staff_decision(conn, scheme_code: int, fact_type: str, groww_value: str) -> str | None:
+    """A staff decision on an unofficial label (confirmed, hidden or corrected) holds while
+    Groww still shows the same value; a new value is flagged again."""
+    res = conn.execute(
+        sa.select(fact_checks.c.resolution)
+        .where(
+            fact_checks.c.scheme_code == scheme_code,
+            fact_checks.c.fact_type == fact_type,
+            fact_checks.c.result == "unofficial_label",
+            fact_checks.c.value_a == groww_value,
+            fact_checks.c.resolved_at.is_not(None),
+        )
+        .order_by(fact_checks.c.resolved_at.desc())
+        .limit(1)
+    ).scalar()
+    return res.split(":", 1)[0] if res else None
+
+
 def _check_against_amfi(conn, g: GrowwScheme) -> dict[str, str]:
     out = {}
     # NAV: compare only when both sources give the same date.
@@ -128,14 +146,19 @@ def run(engine: sa.Engine | None = None, http: PoliteClient | None = None) -> di
                 continue
 
             with engine.begin() as conn:  # one transaction per scheme
+                decided = {f: _staff_decision(conn, s.scheme_code, f, g.facts[f][0]) for f in g.unofficial}
                 for fact_type, (text, num, unit) in g.facts.items():
-                    status = "flagged" if fact_type in g.unofficial else "live"
+                    if decided.get(fact_type) == "corrected":  # keep the staff correction while Groww is unchanged
+                        facts["unchanged"] += 1
+                        continue
+                    flagged = fact_type in g.unofficial and decided.get(fact_type) != "confirmed"
                     result = upsert_fact(
                         conn, scheme_code=s.scheme_code, fact_type=fact_type, value_text=text, value_num=num,
-                        unit=unit, as_of=None, source="groww", source_url=final_url, status=status,
+                        unit=unit, as_of=None, source="groww", source_url=final_url,
+                        status="flagged" if flagged else "live",
                     )  # fmt: skip
                     facts[result] += 1
-                for fact_type in g.unofficial:
+                for fact_type in [f for f in g.unofficial if not decided[f]]:
                     _record_check(
                         conn, s.scheme_code, fact_type, date.today(), "groww", g.facts[fact_type][0],
                         "official", None, "unofficial_label",

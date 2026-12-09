@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from desk.agents.pipeline import Desk
 from desk.api.auth import client_key, verify_token
 from desk.api.deps import get_desk
+from desk.api.staff_data import public_suggestions
 from desk.config import get_settings
 from desk.db.schema import questions, replies
 
@@ -91,9 +92,19 @@ def session_replies(session_id: str, desk: Desk = Depends(get_desk), authorizati
         {
             "reply_id": str(r.id),
             "status": r.review_status,
-            "updated_text": r.edited_text if r.review_status == "edited" else None,
+            # An edit stays visible after a later approve; a rejection withdraws the reply instead.
+            "updated_text": r.edited_text if r.edited_text and r.review_status != "rejected" else None,
             "withdrawn": r.review_status == "rejected",
             "version": r.version,
         }
         for r in rows
     ]
+
+
+@router.get("/suggestions")
+def suggestions(desk: Desk = Depends(get_desk), authorization: str | None = Header(default=None)) -> dict:
+    """Starter questions for an empty chat and "Most asked this week" (architecture.md 3)."""
+    _check_access(authorization)
+    with desk.engine.connect() as conn:
+        out = public_suggestions(conn, desk.settings.repeat_threshold)
+    return {**out, "max_chars": desk.settings.chat_max_chars}

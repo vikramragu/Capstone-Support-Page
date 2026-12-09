@@ -1,0 +1,483 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weekly Pulse — Investment Support Desk</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CCFBF1',
+        'on-primary-container': '#0F514B',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#475569',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#7F1D1D',
+        'neutral': '#475569',
+        'on-neutral': '#FFFFFF',
+        'neutral-container': '#F1F5F9',
+        'on-neutral-container': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar (Desktop) -->
+    <aside class="hidden lg:flex lg:w-64 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex flex-col">
+        <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Investment Support Desk</span>
+        <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">for Groww investors</span>
+      </div>
+      <nav aria-label="Staff navigation" class="flex-1 p-gutter-sm flex flex-col gap-gutter-xs">
+        <a href="#" aria-current="page" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span><span>Weekly Pulse</span></span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">rate_review</span><span>Review Queue</span></span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">task_alt</span><span>Approvals</span></span>
+          <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums">2</span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">database</span><span>Sources</span></span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span><span>Explainers</span></span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">flag</span><span>Flagged Facts</span></span>
+          <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums">1</span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span><span>FAQ</span></span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">playlist_remove</span><span>Gap Log</span></span>
+        </a>
+        <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-md">
+          <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">fact_check</span><span>Evaluation</span></span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Shell -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Tablet Top Menu -->
+      <div class="lg:hidden bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center gap-gutter-sm overflow-x-auto">
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">Weekly Pulse</a>
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-label text-label-sm shrink-0">Review Queue</a>
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-label text-label-sm shrink-0">Approvals (2)</a>
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-label text-label-sm shrink-0">Sources</a>
+        <a href="#" class="px-gutter-sm py-gutter-xs rounded text-on-surface-variant font-label text-label-sm shrink-0">Flagged Facts (1)</a>
+      </div>
+
+      <!-- Top Bar -->
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Weekly Pulse</h1>
+        <div class="flex items-center gap-gutter-md">
+          <label for="week-select" class="sr-only">Select week</label>
+          <select id="week-select" class="rounded border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+            <option selected>Week of 23 Nov 2026</option>
+            <option>Week of 16 Nov 2026</option>
+            <option>Week of 09 Nov 2026</option>
+          </select>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">logout</span>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- System Banner -->
+      <div class="bg-warning-container border-b border-outline-variant px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm text-on-warning-container">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">warning</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Daily AI limit reached – chat replies are paused until tomorrow</span>
+        </div>
+        <button id="show-toast-btn" type="button" class="font-label text-label-sm underline">Preview session toast</button>
+      </div>
+
+      <!-- Content -->
+      <main class="flex-1 p-gutter-lg pb-24 max-w-6xl w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Page Subheader & Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+              What Groww users said in Play Store reviews this week.
+            </p>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">schedule</span>
+                <span>Pending approval</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">info</span>
+                <span>This week&#39;s review fetch failed – using reviews stored so far</span>
+              </span>
+            </div>
+          </div>
+          <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">task_alt</span>
+            <span>Go to approvals</span>
+          </a>
+        </div>
+
+        <!-- Variant Switcher -->
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant">State:</span>
+          <button type="button" data-pulse-view="full" class="pulse-view-btn px-gutter-sm py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Full week (5 themes)</button>
+          <button type="button" data-pulse-view="few" class="pulse-view-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm">Few reviews (2 themes, no explainer)</button>
+          <button type="button" data-pulse-view="empty" class="pulse-view-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm">No pulse yet</button>
+          <button type="button" data-pulse-view="skeleton" class="pulse-view-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm">Skeleton loading</button>
+        </div>
+
+        <!-- Full Pulse View -->
+        <div id="pulse-full" class="flex flex-col gap-gutter-lg">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant">Total reviews</span>
+              <span class="font-headline text-headline-lg text-on-surface tabular-nums">754 reviews</span>
+            </article>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant">Categorised</span>
+              <span class="font-headline text-headline-lg text-on-surface tabular-nums">179 with a clear topic</span>
+            </article>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant">Themes</span>
+              <span class="font-headline text-headline-lg text-on-surface tabular-nums">5 themes</span>
+            </article>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant">Summary length</span>
+              <span class="font-headline text-headline-lg text-on-surface tabular-nums">Pulse 230 / 250 words</span>
+            </article>
+          </div>
+
+          <!-- Horizontal Bar Chart of Themes + Asked Repeatedly -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <h2 class="font-title text-title-md text-on-surface">Themes this week</h2>
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex justify-between font-body text-body-sm"><span>Feature Requests &amp; Tools</span><span class="tabular-nums font-label">34</span></div>
+                  <div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 100%"></div></div>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex justify-between font-body text-body-sm"><span>Security &amp; Trust</span><span class="tabular-nums font-label">29</span></div>
+                  <div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 85%"></div></div>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex justify-between font-body text-body-sm"><span>Performance &amp; Technical Issues</span><span class="tabular-nums font-label">19</span></div>
+                  <div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 56%"></div></div>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex justify-between font-body text-body-sm"><span>Fees &amp; Charges</span><span class="tabular-nums font-label">13</span></div>
+                  <div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 38%"></div></div>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex justify-between font-body text-body-sm"><span>Transactions &amp; Limits</span><span class="tabular-nums font-label">12</span></div>
+                  <div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 35%"></div></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <h2 class="font-title text-title-md text-on-surface">Asked repeatedly in chat this week</h2>
+              <ul class="divide-y divide-outline-variant">
+                <li class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-body-sm text-on-surface">Can I change the date of my SIP instalment?</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container-low font-label text-label-sm tabular-nums shrink-0">5</span>
+                </li>
+                <li class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-body-sm text-on-surface">How long does Groww balance withdrawal take?</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container-low font-label text-label-sm tabular-nums shrink-0">4</span>
+                </li>
+                <li class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-body-sm text-on-surface">Exit load on HDFC Mid Cap Fund</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container-low font-label text-label-sm tabular-nums shrink-0">3</span>
+                </li>
+              </ul>
+            </section>
+          </div>
+
+          <!-- Top 3 Theme Cards -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h2 class="font-title text-title-md text-on-surface">Top themes</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
+              <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <h3 class="font-title text-title-md text-on-surface">Feature Requests &amp; Tools</h3>
+                    <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container-low font-label text-label-sm tabular-nums">34</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant">Users asked for flexible SIP date edits and clearer order status filters.</p>
+                  <blockquote class="bg-surface border-l-2 border-primary px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">
+                    &#34;Please let us pause or shift SIP dates directly from the mutual fund tab without cancelling.&#34;
+                  </blockquote>
+                </div>
+                <button type="button" class="open-reviews-drawer inline-flex items-center gap-gutter-xs font-label text-label-md text-primary hover:underline self-start">
+                  <span>View reviews</span>
+                  <span class="material-symbols-outlined text-label-lg" aria-hidden="true">chevron_right</span>
+                </button>
+              </article>
+
+              <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <h3 class="font-title text-title-md text-on-surface">Security &amp; Trust</h3>
+                    <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container-low font-label text-label-sm tabular-nums">29</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant">Feedback focused on OTP delays during device switches and callback verification.</p>
+                  <blockquote class="bg-surface border-l-2 border-primary px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">
+                    &#34;Support asked me to verify on [phone removed] before unlocking my account after SIM change.&#34;
+                  </blockquote>
+                </div>
+                <button type="button" class="open-reviews-drawer inline-flex items-center gap-gutter-xs font-label text-label-md text-primary hover:underline self-start">
+                  <span>View reviews</span>
+                  <span class="material-symbols-outlined text-label-lg" aria-hidden="true">chevron_right</span>
+                </button>
+              </article>
+
+              <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-sm">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <h3 class="font-title text-label-lg text-on-surface">Performance &amp; Technical Issues</h3>
+                    <span class="px-gutter-sm py-0.5 rounded-full bg-surface-container-low font-label text-label-sm tabular-nums shrink-0">19</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant">Reports of slow portfolio refresh around market open and UPI mandate timeouts.</p>
+                  <blockquote class="bg-surface border-l-2 border-primary px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface">
+                    &#34;SIP mandate screen spun for 30 seconds before showing payment confirmation.&#34;
+                  </blockquote>
+                </div>
+                <button type="button" class="open-reviews-drawer inline-flex items-center gap-gutter-xs font-label text-label-md text-primary hover:underline self-start">
+                  <span>View reviews</span>
+                  <span class="material-symbols-outlined text-label-lg" aria-hidden="true">chevron_right</span>
+                </button>
+              </article>
+            </div>
+          </section>
+
+          <!-- Action Ideas & Explainer of the Week -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+              <h2 class="font-title text-title-md text-on-surface">Action ideas</h2>
+              <ul class="list-disc pl-gutter-md flex flex-col gap-gutter-sm font-body text-body-md text-on-surface">
+                <li>Add a direct link from the SIP details screen to the SIP date-change help article.</li>
+                <li>Surface expected bank settlement windows before users confirm a Groww balance withdrawal.</li>
+                <li>Flag repeated UPI mandate timeout reviews to the payments reliability queue.</li>
+              </ul>
+            </section>
+
+            <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <h2 class="font-title text-title-md text-on-surface">Explainer of the week: Withdrawal timelines for Groww accounts</h2>
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span>
+                  <span>Used in chat</span>
+                </span>
+              </div>
+              <ul class="list-disc pl-gutter-md flex flex-col gap-gutter-xs font-body text-body-sm text-on-surface">
+                <li>Withdrawals from Groww balance to your verified bank account usually settle within 1 working day.</li>
+                <li>Requests placed on bank holidays or weekends process on the next banking day.</li>
+                <li>Mutual fund redemptions settle separately based on scheme type (T+1 to T+3 working days).</li>
+                <li>Instant redemption is available only for eligible liquid funds up to ₹50,000 per day.</li>
+              </ul>
+              <div class="flex flex-wrap gap-gutter-sm">
+                <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface">
+                  <span>Groww Help: Withdraw money from Groww balance</span>
+                  <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+                </a>
+                <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface">
+                  <span>Groww Help: Mutual fund redemption timeline</span>
+                  <span class="material-symbols-outlined text-label-md text-on-surface-variant" aria-hidden="true">open_in_new</span>
+                </a>
+              </div>
+            </section>
+          </div>
+
+          <!-- Full Pulse Text Panel -->
+          <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-on-surface">Full pulse text</h2>
+              <span class="font-label text-label-sm text-on-surface-variant tabular-nums">230 / 250 words</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface max-w-prose leading-relaxed">
+              This week, 754 Play Store reviews were collected, with 179 pointing to a clear product topic across 5 themes. Feature Requests &amp; Tools led with 34 reviews, driven by investors asking to adjust SIP dates without cancelling existing mandates. Security &amp; Trust followed with 29 reviews, mainly around OTP delivery and device-change verification steps. Performance &amp; Technical Issues (19 reviews) noted slower portfolio loads at market open and occasional UPI mandate timeouts. Fees &amp; Charges (13) and Transactions &amp; Limits (12) rounded out the top five, with repeated questions on withdrawal settlement windows matching the 4 chat queries on the same topic.
+            </p>
+          </section>
+        </div>
+
+        <!-- Few Reviews Variant -->
+        <div id="pulse-few" class="hidden flex flex-col gap-gutter-md">
+          <div class="bg-warning-container border border-outline-variant rounded-md p-gutter-md text-on-warning-container flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">info</span>
+            <span class="font-label text-label-md">Only 2 themes this week – few reviews</span>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col items-center text-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-md text-on-surface-variant" aria-hidden="true">description</span>
+            <p class="font-body text-body-md text-on-surface-variant">No clear product confusion this week, so no explainer.</p>
+          </div>
+        </div>
+
+        <!-- Empty Pulse Variant -->
+        <div id="pulse-empty" class="hidden bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">analytics</span>
+          <h2 class="font-title text-title-md text-on-surface">No pulse yet for this week</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Play Store reviews for this week are scheduled to be summarised on Sunday evening.</p>
+        </div>
+
+        <!-- Skeleton Loading Variant -->
+        <div id="pulse-skeleton" class="hidden flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-4 gap-gutter-md">
+            <div class="h-24 rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md"><div class="h-4 w-1/2 bg-surface-container-low rounded mb-2"></div><div class="h-7 w-2/3 bg-surface-container-low rounded"></div></div>
+            <div class="h-24 rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md"><div class="h-4 w-1/2 bg-surface-container-low rounded mb-2"></div><div class="h-7 w-2/3 bg-surface-container-low rounded"></div></div>
+            <div class="h-24 rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md"><div class="h-4 w-1/2 bg-surface-container-low rounded mb-2"></div><div class="h-7 w-2/3 bg-surface-container-low rounded"></div></div>
+            <div class="h-24 rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md"><div class="h-4 w-1/2 bg-surface-container-low rounded mb-2"></div><div class="h-7 w-2/3 bg-surface-container-low rounded"></div></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- View Reviews Drawer -->
+  <div id="reviews-drawer" class="hidden fixed inset-0 z-40 bg-on-surface/40 flex justify-end">
+    <div class="w-full max-w-lg bg-surface-container-lowest border-l border-outline-variant p-gutter-lg shadow-lg flex flex-col gap-gutter-md overflow-y-auto">
+      <div class="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+        <h2 class="font-title text-title-md text-on-surface">Theme reviews: Feature Requests &amp; Tools</h2>
+        <button id="close-reviews-drawer" type="button" aria-label="Close reviews drawer" class="w-8 h-8 rounded border border-outline-variant flex items-center justify-center text-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-primary">Cluster: SIP date flexibility (18 reviews)</span>
+          <div class="bg-surface border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between font-label text-label-sm text-on-surface-variant tabular-nums">
+              <span>3 stars</span><span>26 Nov 2026</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface">Please let us pause or shift SIP dates directly from the mutual fund tab without cancelling.</p>
+          </div>
+          <div class="bg-surface border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between font-label text-label-sm text-on-surface-variant tabular-nums">
+              <span>4 stars</span><span>25 Nov 2026</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface">App is clean overall, just need an option to edit SIP amount and date in one place.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Expired Toast -->
+  <div id="session-toast" class="hidden fixed bottom-4 right-4 z-50 bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-md py-gutter-sm shadow-lg flex items-center gap-gutter-sm">
+    <span class="material-symbols-outlined text-title-md text-warning" aria-hidden="true">lock_clock</span>
+    <span class="font-body text-body-sm text-on-surface">Session expired – sign in again (your edits are kept)</span>
+    <button id="close-toast" type="button" aria-label="Dismiss toast" class="text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-label-lg">close</span></button>
+  </div>
+
+  <script>
+    const drawer = document.getElementById('reviews-drawer');
+    document.querySelectorAll('.open-reviews-drawer').forEach((b) => b.addEventListener('click', () => drawer.classList.remove('hidden')));
+    document.getElementById('close-reviews-drawer').addEventListener('click', () => drawer.classList.add('hidden'));
+
+    const toast = document.getElementById('session-toast');
+    document.getElementById('show-toast-btn').addEventListener('click', () => toast.classList.remove('hidden'));
+    document.getElementById('close-toast').addEventListener('click', () => toast.classList.add('hidden'));
+
+    const pulseViews = ['full', 'few', 'empty', 'skeleton'];
+    document.querySelectorAll('.pulse-view-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.pulseView;
+        pulseViews.forEach((v) => document.getElementById('pulse-' + v).classList.toggle('hidden', v !== target));
+        document.querySelectorAll('.pulse-view-btn').forEach((b) => {
+          const active = b.dataset.pulseView === target;
+          b.className = active
+            ? 'pulse-view-btn px-gutter-sm py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm'
+            : 'pulse-view-btn px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm';
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

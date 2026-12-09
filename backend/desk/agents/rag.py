@@ -112,9 +112,14 @@ def fact_route(ctx: AgentContext, route: Route, session_scheme: int | None) -> F
     while len(sentences) + len(extra) > 3 and len(sentences) > 1:
         sentences.pop()
     text = " ".join(sentences + extra[: 3 - len(sentences)])
-    return FactOutcome(
-        R.Reply("fact", text, evidence=[e for _, e in same], citation=cite, last_updated=cite.date), scheme
+    offered = [(others[0], scheme.name)] if others else []
+    if offer_other and not others:  # FN-06: the second fund, same fact
+        offered = [(same[0][0], offer_other)]
+    chips = R.follow_ups(scheme.name, [f for f, _ in same] + others, offered)
+    reply = R.Reply(
+        "fact", text, evidence=[e for _, e in same], citation=cite, last_updated=cite.date, follow_ups=chips
     )
+    return FactOutcome(reply, scheme)
 
 
 # --- search route ---------------------------------------------------------------------

@@ -35,8 +35,13 @@ def main(argv: list[str] | None = None) -> dict:
     week = args.week or last_full_week()
     if week.weekday() != 0:
         raise SystemExit(f"--week must be a Monday; {week} is not")
+    fetch_failed = False
     if not args.skip_fetch:
-        reviews.run()
+        try:  # WL-05: a failed fetch keeps the stored reviews; the pulse says so
+            reviews.run()
+        except Exception as exc:  # noqa: BLE001 - recorded in job_runs by reviews.run
+            fetch_failed = True
+            log.warning("weekly: review fetch failed (%s); using reviews stored so far", type(exc).__name__)
         indexer.run()
     engine = get_engine()
     from desk.clients import GeminiClient
@@ -50,7 +55,7 @@ def main(argv: list[str] | None = None) -> dict:
         progress=lambda step: log.info("weekly: %s", step),
     )  # fmt: skip
     with job_run(engine, "weekly") as state:
-        result = run_week(ctx, week, replace=args.replace)
+        result = run_week(ctx, week, replace=args.replace, fetch_failed=fetch_failed)
         state.summary.update(week=week.isoformat(), pulse_id=result.pulse_id, explainer_id=result.explainer_id,
                              approvals=result.approval_ids, tokens=ctx.tokens, **result.summary)  # fmt: skip
     return state.summary
