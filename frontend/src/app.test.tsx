@@ -115,6 +115,41 @@ describe("Ask the Agent", () => {
     expect(screen.getByText("Corrected by staff.")).toBeInTheDocument();
   });
 
+  it("checks for staff changes only while visible, and stops 10 minutes after the last reply", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let visibility: DocumentVisibilityState = "visible";
+    const spy = vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith("/chat/suggestions")) return json(SUGGESTIONS);
+      if (url.endsWith("/chat")) return sse([REPLY]);
+      return json([]);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const checks = () => fetchMock.mock.calls.filter(([u]) => String(u).includes("/chat/sessions/")).length;
+    wrap(<AskAgent />);
+    fireEvent.change(await screen.findByLabelText("Ask a factual question"), { target: { value: "exit load" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ask/ }));
+    await screen.findByText(/Exit load of 1%/);
+    await act(async () => {});
+    const first = checks();
+    expect(first).toBe(1); // checked once when the reply arrived
+
+    visibility = "hidden";
+    await act(async () => vi.advanceTimersByTime(60_000));
+    expect(checks()).toBe(first); // no checks in a hidden tab
+
+    visibility = "visible";
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    expect(checks()).toBe(first + 1); // checks at once when visible again
+
+    await act(async () => vi.advanceTimersByTime(11 * 60_000));
+    const atStop = checks();
+    await act(async () => vi.advanceTimersByTime(5 * 60_000));
+    expect(checks()).toBe(atStop); // stopped
+    spy.mockRestore();
+    vi.useRealTimers();
+  });
+
   it("shows 'Connection lost' with Retry when the stream drops (FE-01)", async () => {
     vi.stubGlobal(
       "fetch",

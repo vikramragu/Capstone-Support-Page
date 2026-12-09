@@ -36,6 +36,8 @@ const GROUPS: { key: string; label: string }[] = [
   { key: "charges", label: "Groww charges" },
 ];
 const FACTUAL = new Set(["fact", "how_to", "charges", "account"]);
+const POLL_EVERY_MS = 20_000;
+const POLL_FOR_MS = 10 * 60_000; // stop checking for staff changes 10 minutes after the latest reply
 
 /** A new chat session on every page load, so the agent only remembers what is on screen
  * (decided 9 Dec 2026). Follow-ups ("and its NAV?") work within the open conversation. */
@@ -106,22 +108,41 @@ export default function AskAgent() {
     void run(m.id, userId, m.question, m.isTap);
   };
 
-  // FE-03: corrections and withdrawals while the chat is open.
-  const hasReplies = messages.some((m) => m.role === "bot" && m.reply?.reply_id);
+  // FE-03: corrections and withdrawals while the chat is open. Checks every 20 seconds while
+  // the tab is visible, at once when it becomes visible again, and stops 10 minutes after the
+  // latest reply (with one last check), so an idle tab doesn't keep asking.
+  const lastReplyAt = useRef(0);
+  const replyCount = messages.filter((m) => m.role === "bot" && m.reply?.reply_id).length;
   useEffect(() => {
-    if (!hasReplies) return;
+    if (!replyCount) return;
+    lastReplyAt.current = Date.now();
+    let stopped = false;
     const poll = async () => {
       try {
         const rows = await api<Correction[]>(`/chat/sessions/${sid}/replies`);
         setCorrections(Object.fromEntries(rows.map((r) => [r.reply_id, r])));
       } catch {
-        /* a missed poll is fine */
+        /* a missed check is fine */
       }
     };
+    const stop = () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    const tick = () => {
+      if (stopped) return;
+      if (Date.now() - lastReplyAt.current > POLL_FOR_MS) {
+        stop();
+        void poll(); // last check
+      } else if (document.visibilityState === "visible") void poll();
+    };
+    const onVisible = () => document.visibilityState === "visible" && tick();
+    const timer = setInterval(tick, POLL_EVERY_MS);
+    document.addEventListener("visibilitychange", onVisible);
     void poll();
-    const t = setInterval(poll, 20000);
-    return () => clearInterval(t);
-  }, [hasReplies, sid]);
+    return stop;
+  }, [replyCount, sid]);
 
   useEffect(() => {
     // Braces matter: newer browsers return a Promise from scrollIntoView, and React would

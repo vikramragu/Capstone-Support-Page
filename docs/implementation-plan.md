@@ -271,6 +271,7 @@ Decisions made while building it:
 - **The message limit is the backend's** (`CHAT_MAX_CHARS`, 1,000), sent with the suggestions, not the 300 shown in the design.
 - **The staff area loads separately**, so the public chat doesn't download the chart library.
 - **A new chat session on every page load:** the agent remembers only the conversation on screen (the previous question and its fund, for follow-ups). Before, the session survived a refresh while the messages didn't, so a bare "NAV" was answered for a fund no longer shown.
+- **Checking for staff changes is limited:** every 20 seconds while the chat tab is visible, at once when it becomes visible again, and only for 10 minutes after the latest reply.
 - **A staff edit stays visible in an open chat after a later approve;** only a reject replaces it with "Withdrawn by support" (found in browser testing).
 
 Not built: quick-reply chips under a clarifying question (the backend sends the question as text only).
@@ -330,6 +331,10 @@ Not built: quick-reply chips under a clarifying question (the backend sends the 
 4. **First run on production:** run every ingest job, then the indexer; check that AMFI, Groww and the Play Store accept requests from Railway's servers.
 5. **Smoke test** of both loops on the live site.
 6. **Cost check after one week** against the $5 included usage.
+7. **Security items found in phase 5 (9 Dec 2026):**
+   - Rate limits read the visitor's address from the *first* `X-Forwarded-For` entry, which a client can set, so the chat and login limits can be bypassed. Read the address the way Railway's proxy sets it (confirm on Railway), and test it.
+   - Set a real `STAFF_PASSWORD` and a long random `STAFF_TOKEN_SECRET` in Railway variables (the local password is still a placeholder).
+   - Security headers for Cloudflare Pages (`frontend/public/_headers`): content security policy, no framing, no sniffing, referrer policy.
 
 **Produces:** live URLs for the chat and the staff area.
 
@@ -346,6 +351,7 @@ Not built: quick-reply chips under a clarifying question (the backend sends the 
 1. **Design first:** write the performance section in architecture.md 11.
 2. **Latency and tokens:** measure each agent from `agent_runs`; apply the rules in architecture.md 10.3; cut steps that don't change outcomes; make sure simple fact questions skip the planner and reused answers skip retrieval.
 3. **Edge cases:** run through every case in [edge-case.md](edge-case.md) and confirm each behaves as listed.
+   - Cap how many chat questions run at the same time (each runs in its own thread today), so a burst from many addresses can't use up the Groq quota (found in phase 5).
 4. **Final evaluation run** and report.
 5. **Demo script:**
    - A fact question with its citation and date.
@@ -355,6 +361,11 @@ Not built: quick-reply chips under a clarifying question (the backend sends the 
    - The link between loops: the approved explainer reused in chat, and a repeated question in the pulse.
    - The review queue: edit a reply, see the change in the open chat.
    - Per-agent evaluation reports.
+
+**Open items to address at the end** (found in phase 5, 9 Dec 2026; kept as known limits until then):
+- **Who did what:** one shared staff password, so approvals and edits record "staff", not a name.
+- **Rate limits are kept in memory:** they reset on restart and count per server process (fine with one process).
+- **A staff token can't be revoked early:** only by changing `STAFF_TOKEN_SECRET`, which signs everyone out; tokens expire after 12 hours.
 
 **Produces:** final evaluation report and demo script.
 
