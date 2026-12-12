@@ -351,22 +351,3 @@ function MarkReviewed({ gap, onClose }: { gap: Gap | null; onClose: () => void }
     </Dialog>
   );
 }
-
-// --- Evaluation (phase 6) -------------------------------------------------------------------
-
-export function Evaluation() {
-  const agents = ["Orchestrator", "Agentic RAG", "Customer Response Agent", "Reviewer Agent", "Weekly Pulse Agent"];
-  return (
-    <>
-      <PageHeader title="Evaluation" />
-      <EmptyState
-        icon="fact_check"
-        title="Evaluation reports arrive in phase 6"
-        hint={`Each agent will get its own report here: ${agents.join(", ")}, with accuracy, retrieval, citation, token and latency metrics over time.`}
-      />
-      <p className="font-body text-body-sm text-on-surface-variant text-center">
-        Until then, the phase exit checks (jobs.check_phase3, jobs.check_phase4) run the real system end to end.
-      </p>
-    </>
-  );
-}

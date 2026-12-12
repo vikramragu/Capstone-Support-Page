@@ -146,7 +146,15 @@ class SearchOutcome:
 
 
 def evidence_block(items: list[Evidence], max_chars: int = 1200) -> str:
-    return "\n".join(f'E{i + 1} [{e.title}]: "{e.text[:max_chars]}"' for i, e in enumerate(items))
+    """Evidence as quoted data, with each source's date, so a reply that states the date
+    ("as on 01 Dec 2026") is seen as supported (found by the reviewer evaluation)."""
+
+    def dated(e: Evidence) -> str:
+        if e.as_of:
+            return f" (as on {e.as_of:%d %b %Y})"
+        return f" (last checked {e.last_checked:%d %b %Y})" if e.last_checked else ""
+
+    return "\n".join(f'E{i + 1} [{e.title}]{dated(e)}: "{e.text[:max_chars]}"' for i, e in enumerate(items))
 
 
 def search_route(ctx: AgentContext, route: Route, text: Redacted, scheme_code: int | None) -> SearchOutcome:

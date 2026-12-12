@@ -446,3 +446,15 @@ def public_suggestions(conn: sa.Connection, threshold: int, limit: int = 3) -> d
         if len(most) >= limit:
             break
     return {"starters": [{"text": s.text, "category": s.category} for s in starters], "most_asked": most}
+
+
+# --- evaluation reports (phase 6) ---------------------------------------------------
+
+
+@router.get("/eval/report")
+def eval_report() -> dict:
+    """The latest run of each suite, the brief's three checks, a report per agent with its
+    trend over runs, and live metrics from real traffic (architecture.md 11.3)."""
+    from desk.evals.report import build_report
+
+    return build_report(get_engine())

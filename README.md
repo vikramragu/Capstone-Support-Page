@@ -111,6 +111,18 @@ VITE_API_URL=https://<backend> npm run build   # static build in frontend/dist; 
 
 The screens are built from the Google Stitch export in `frontend/design/`. The dev server uses `localhost:5173`, the address the backend allows by default (`CORS_ORIGINS`).
 
+## Evaluation (phase 6)
+
+```bash
+uv run python -m jobs.eval --suite full        # every set, about 100 questions (~130k Groq tokens, ~30 minutes)
+uv run python -m jobs.eval --suite smoke       # about 15 questions: the daily scheduled run
+uv run python -m jobs.eval --suite reviewer    # planted bad replies and good replies (Gemini only)
+uv run python -m jobs.eval --suite pulse       # the latest pulse: caps, quotes, traces (no model)
+uv run python -m jobs.eval --suite retrieval   # chunk overlap and score threshold (embeddings only)
+```
+
+The cases are in `evals/cases/` (each tagged with its edge-case id); fund facts, FAQ questions and rejected replies are added from the database at run time. Results go to `eval_runs` and `eval_results`, and the staff Evaluation page shows the three brief checks, a report per agent with its trend, retrieval tuning, failing cases and live metrics.
+
 ## Rules that the code enforces
 
 - Every piece of user text passes the PII guard (`desk.guard.redact`) first. The Groq, Gemini, Cloudflare and Qdrant clients accept only redacted text and raise `UnredactedTextError` otherwise.

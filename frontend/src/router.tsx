@@ -14,7 +14,7 @@ const Flagged = lazy(() => import("./staff/Flagged"));
 const Explainers = lazy(() => import("./staff/Lists").then((m) => ({ default: m.Explainers })));
 const Faq = lazy(() => import("./staff/Lists").then((m) => ({ default: m.Faq })));
 const Gaps = lazy(() => import("./staff/Lists").then((m) => ({ default: m.Gaps })));
-const Evaluation = lazy(() => import("./staff/Lists").then((m) => ({ default: m.Evaluation })));
+const Evaluation = lazy(() => import("./staff/Evaluation"));
 
 const page = (el: ReactNode) => <Suspense fallback={<Skeleton rows={4} />}>{el}</Suspense>;
 

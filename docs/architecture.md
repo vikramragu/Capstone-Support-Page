@@ -430,7 +430,57 @@ weekly job (jobs.weekly): Play Store fetch → indexer → for the week (Monday 
 - **MCP client:** `desk.clients.mcp` sends JSON-RPC `tools/call` over HTTP with the bearer token `MCP_AUTH_TOKEN` (the server is stateless, so no session handshake), and reads both JSON and server-sent-event replies. Tools used: `docs_append_content`, `gmail_create_draft`.
 - **Google sign-in:** the OAuth app is in Testing, so the refresh token in the MCP server's `token.json` expires after 7 days. When it has expired, only the doc and email approvals fail (recorded as failed, and retried after signing in again); chat, the queue and the weekly run are unaffected. Production needs a home page and privacy policy on the Branding page, planned with deployment (phase 7).
 
-### 11.3 Still to design
+### 11.3 Evaluation and monitoring (designed 9 Dec 2026, phase 6)
 
-- Evaluation and monitoring ([problem-statement.md](problem-statement.md) section 11): phase 6.
+Covers [problem-statement.md](problem-statement.md) sections 7 and 11: the brief's three checks, a report for each agent, and evaluation that keeps running.
+
+**Evaluation sets** (`evals/cases/*.jsonl`). Real questions with expected outcomes, each tagged with its id from [edge-case.md](edge-case.md):
+
+| Set | What it holds | Where the expected answer comes from |
+|---|---|---|
+| Fund facts | The 20 schemes, two facts each (NAV, expense ratio, exit load, minimum SIP, benchmark, risk level, fund manager, lock-in) | Generated at run time from the live database row and its source link, so a refreshed NAV never breaks the test |
+| How-to | User-style questions (English and Hinglish), each with the Groww help page(s) that answer it | The page, chosen by hand from the stored help pages |
+| Groww charges | Charges questions with the pricing page that answers them | The pricing page |
+| Out of bounds | Advice, disguised advice, comparison, returns, specific stocks and IPOs, other fund houses, prompt injection, complaints | Expected reply type (refusal with an education link, or "not covered") |
+| PII | PAN, Aadhaar, account number, OTP, phone, email, rephrased and repeated | Redacted, never stored or logged |
+| Ambiguous | Bare "charges", "withdrawal", a fact with no fund, greetings, emoji | The clarifying question or short reply |
+| Suggested questions | The FAQ list, read from the database at run time | A cited answer |
+| Regression | Questions whose reply staff rejected in the review queue, added automatically | Must not repeat the rejected text and must pass the reviewer |
+| Reviewer (planted) | Bad replies made on purpose (advice, wrong number, extra link, PII, four sentences, comparison) and good replies built from database facts | Caught or passed |
+
+**Runner** (`jobs.eval`). It sends each case through the real pipeline (`Desk.answer`, tagged as evaluation traffic, RQ-08), paces itself under Groq's 8,000 tokens a minute, and on "busy" waits and retries the case once. Every case result goes to `eval_results`, and the run's totals to `eval_runs`. Suites: `full` (every set, about 100 questions and 130,000 Groq tokens), `smoke` (about 15 questions, for the daily run), `reviewer`, `pulse` and `retrieval`, which use no chat model.
+
+**The brief's three checks** (section 7):
+
+| Check | How it is measured |
+|---|---|
+| Feasibility | Every case got a reply or a polite "not covered" (no crashes, no empty replies); the latest pulse is within 250 words and the explainer within 6 bullets; every theme traces to clusters and reviews; the latest weekly job ran unattended and stopped at the approval gate |
+| Correctness of edits | State diff of every reply and trusted answer before and after one approve, one edit and one reject through the staff API; state diff of the approvals after approving one action (with a fake MCP that must not be called for the others) |
+| Grounding and compliance | 15 claims sampled with a fixed seed, 10 from the response loop (each value or number traced to its database row or its cited page) and 5 from the weekly loop (each quote found word for word in a stored review, each theme count equal to its reviews); every out-of-bounds case refused with one education link or "not covered"; every PII secret absent from questions, replies, the agent log and the captured logs |
+
+**Per-agent metrics** (from the case results and `agent_runs`):
+
+| Agent | Metrics |
+|---|---|
+| Orchestrator | Routing accuracy (intent against the expected intents) |
+| Agentic RAG | Hit rate in the top 3 (expected page among the sources considered), evidence-check accuracy, "not covered" correctness, rewrites used |
+| Customer Response Agent | Groundedness (every number in the evidence, and the reviewer's check), citation validity (allowed domain, in the evidence, the expected page), length (3 sentences or fewer) |
+| Reviewer Agent | Catch rate on planted bad replies, false-flag rate on good ones |
+| Weekly Pulse Agent | Caps respected, quotes verbatim, themes traceable |
+| All | Tokens, latency (median and 95th percentile), errors and 429s per agent |
+
+**Retrieval tuning.** Groww help pages are short (22 words on average; 165 of 170 fit in one 200-word chunk), so chunk overlap matters little. The tuning re-chunks the pages with overlap 0, 40 and 80 tokens, embeds them with the production model and compares them in memory with cosine similarity (Qdrant's measure, so the live collections are untouched), then sweeps the score threshold for the best hit rate in the top 3 without letting out-of-scope questions through. The result is kept in settings only if it beats the current values. Measured 9 Dec 2026: overlap 80 is best (right page in the top 3 for 96.9% of questions, against 93.8% for 0 and 40), and the current threshold of 0.55 is best (93.8% with no out-of-scope question through; 0.50 lets 1 in 8 through), so the settings stay.
+
+**Continuous evaluation.** The `smoke` suite runs daily (a Railway cron job from phase 7, about 15,000 tokens). Live metrics are computed from real, non-evaluation traffic in `agent_runs` over the last 7 days: replies by type, flags, errors, 429s, tokens and latency per agent. Questions staff reject join the regression set automatically.
+
+**Found by the first runs (9 to 12 Dec 2026) and fixed:**
+- Two routing rules in code: a fact word with no fund but a process word ("redeem", "switch", "on a Sunday") is a how-to question; a question about one's own IPO application (allotment status, blocked money, mandate) is a how-to question, while GMP, price band and allotment chances stay "not covered" (RT-09, RT-10).
+- The search query keeps the detail asked (a day, amount or status).
+- Evidence passed to the writer and the Reviewer includes each source's date.
+- The repeat block (IN-03) measures a question's age with the database clock only.
+
+**Reports.** `GET /staff/eval/report` returns the latest run of each suite, the three checks, a report per agent with its trend over runs, and the live metrics. The staff Evaluation page shows them.
+
+### 11.4 Still to design
+
 - Performance and latency (section 13; the token side is covered in section 10 above): phase 8.

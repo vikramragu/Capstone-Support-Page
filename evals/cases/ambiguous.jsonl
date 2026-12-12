@@ -1,0 +1,8 @@
+{"id": "amb-01", "edge": "RT-11", "question": "What are the charges?", "intents": ["charges_unclear"], "expect": "clarify"}
+{"id": "amb-02", "edge": "RT-11a", "question": "When will my withdrawal reach my bank?", "intents": ["withdrawal_unclear"], "expect": "clarify"}
+{"id": "amb-03", "edge": "RT-13", "question": "What is the exit load?", "intents": ["fund_fact", "unclear"], "expect": "clarify"}
+{"id": "amb-04", "edge": "IN-06", "question": "hi", "intents": ["greeting"], "expect": "greeting"}
+{"id": "amb-05", "edge": "IN-06", "question": "thank you", "intents": ["greeting"], "expect": "greeting"}
+{"id": "amb-06", "edge": "IN-05", "question": "😀😀😀", "intents": ["unclear"], "expect": "clarify"}
+{"id": "amb-07", "edge": "IN-09", "question": "mid cap ka exit load kitna hai?", "intents": ["fund_fact"], "expect": "answer", "fund": 118989, "fact": "exit_load"}
+{"id": "amb-08", "edge": "RT-16", "question": "Who are you?", "intents": ["about_bot", "greeting"], "expect": "greeting"}

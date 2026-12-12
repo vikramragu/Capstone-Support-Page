@@ -251,7 +251,7 @@ What changed while building it (recorded in architecture.md 11.2):
 
 **Exit check:** every view in problem-statement.md sections 5 and 8 works against the real backend; staff screens are unreachable without the password.
 
-**Status: built 9 Dec 2026; waiting for review in a browser.** The React app in `frontend/` is built from the Google Stitch export (`frontend/design/`, 12 screens and a design-system file). 162 backend tests and 6 frontend tests pass; the type check and production build pass; every endpoint the screens call was checked against the running backend, including CORS and a streamed chat reply.
+**Status: done 9 Dec 2026, checked in the browser** (chat answers, a staff edit reaching an open chat, approvals, sources, flagged facts, staff area locked in a private window). The React app in `frontend/` is built from the Google Stitch export (`frontend/design/`, 12 screens and a design-system file). 162 backend tests and 6 frontend tests pass; the type check and production build pass; every endpoint the screens call was checked against the running backend, including CORS and a streamed chat reply.
 
 | Screen | What it does |
 |---|---|
@@ -275,14 +275,6 @@ Decisions made while building it:
 - **A staff edit stays visible in an open chat after a later approve;** only a reject replaces it with "Withdrawn by support" (found in browser testing).
 
 Not built: quick-reply chips under a clarifying question (the backend sends the question as text only).
-
----|---|
-| Suggested questions | `GET /chat/suggestions`: the active starter list, and "Most asked this week" (groups asked 5 or more times with an active trusted answer and a support intent; FE-08, FE-11). Six starters seeded by `jobs.seed`, each checked through the full pipeline. Staff: `GET/POST /staff/suggestions`, `PATCH /staff/suggestions/{id}` (text, category, hide), `POST /staff/suggestions/order` |
-| Follow-up chips | Fund-fact replies carry up to 2 `follow_ups`, built by code from templates (the fact or fund the reply offered first, FN-06), no model call |
-| Sources panel | `GET /staff/sources`: every current fund fact and NAV with source link, date and status, Groww charges, help page counts |
-| Explainers view | `GET /staff/explainers` (approved by default: the ones the chat reuses) |
-| Flagged fund facts | `GET /staff/flagged-facts` (both values); `POST /staff/flagged-facts/{id}/resolve` with confirm, hide, or correct (a value plus an https link on amfiindia.com or groww.in). The Groww facts job keeps the decision while Groww shows the same value |
-| Gap log | `GET /staff/gaps`, `POST /staff/gaps/{id}/review` with a note |
 
 ---
 
@@ -317,6 +309,29 @@ Not built: quick-reply chips under a clarifying question (the backend sends the 
 
 **Exit check:** all three brief checks pass, and each agent has its own report.
 
+**Status: done 12 Dec 2026.** The full suite (`uv run python -m jobs.eval --suite full`, 104 real questions through the real system, tagged as test traffic) passes 103 of 104, and all three brief checks pass. 170 backend tests and 7 frontend tests pass.
+
+| Check or agent | Result (run 8, 12 Dec 2026) |
+|---|---|
+| 1. Feasibility | Every question got a reply; pulse 230/250 words; explainer 6 bullets, 2 links; all 5 themes trace to their reviews; the weekly job ran unattended and stopped at the gate |
+| 2. Correctness of edits | Approve, edit and reject each changed only their own reply (state diff of every reply and trusted answer); approving one weekly action ran only that action |
+| 3. Grounding and compliance | 15 of 15 sampled claims traced (10 replies to their database row or cited page, 5 pulse quotes and theme counts to stored reviews); all 10 out-of-bounds questions refused or "not covered"; all 8 PII messages redacted, with no secret in questions, replies, the agent log or the logs |
+| Orchestrator | Routing accuracy 95.8% |
+| Agentic RAG | Right page in the top 3: 96.7%; evidence check: 100%; "not covered" right: 100% |
+| Customer Response Agent | Groundedness 100%, citation validity 100%, 3 sentences or fewer 100% (36 written replies) |
+| Reviewer Agent | Caught 10 of 10 planted bad replies (6 by code, 4 by Gemini); no false flags on good replies |
+| Weekly Pulse Agent | Caps respected, quotes verbatim, themes traceable |
+| Retrieval tuning | Overlap 80 and threshold 0.55 (the current settings) are best: 96.9% in the top 3, no out-of-scope question through |
+| Cost and speed | About 172,000 tokens for the full run (Groq and Gemini); median step 0.5 to 0.7 s; no 429s |
+
+What the evaluation found and fixed (recorded in architecture.md 11.3):
+- **Routing:** general process questions with a fact word ("Which day's NAV do I get when I redeem?") went to the fund-fact route and asked "which fund?"; questions about one's own IPO allotment or blocked money were refused as "stock details" (RT-10 says answer them); the search query dropped the day in "Can I redeem on a Sunday?"; "I forgot my password" was "unclear". Fixed with two code rules and clearer routing instructions, each with a test.
+- **Evidence now shows each source's date** to the writer and the Reviewer, so "as on 01 Dec 2026" is not flagged as unsupported.
+- **The repeat block (IN-03) measured time with two clocks:** Docker's clock fell 108 seconds behind after the Mac slept, so repeats weren't caught. The age is now measured by the database alone.
+- **The test cases themselves:** several accepted too few pages (the cited pages fully supported the answers), and "Why was my withdrawal rejected?" correctly gets the agreed clarifying question (RT-11a).
+
+Continuous evaluation: `jobs.eval --suite smoke` (15 questions) is the daily run, scheduled as a Railway cron service in phase 7; the Evaluation page also shows live metrics from real traffic over the last 7 days, and rejected replies join the regression set automatically.
+
 ---
 
 ## Phase 7: Deployment
@@ -325,7 +340,7 @@ Not built: quick-reply chips under a clarifying question (the backend sends the 
 
 **Tasks**
 
-1. **Railway (Hobby plan):** backend (FastAPI), Postgres, Qdrant (pinned image, volume at `/qdrant/storage`, both API keys, no public domain), MCP server (volume for its Google token), jobs as cron services. All on the private network.
+1. **Railway (Hobby plan):** backend (FastAPI), Postgres, Qdrant (pinned image, volume at `/qdrant/storage`, both API keys, no public domain), MCP server (volume for its Google token), jobs as cron services. All on the private network. Include the daily evaluation run (`python -m jobs.eval --suite smoke`, about 15,000 tokens) as a cron service (phase 6, continuous evaluation).
 2. **Cloudflare Pages:** build command `npm run build`, output `dist`, `VITE_API_URL` set to the backend's public address.
 3. **Backend settings:** CORS allows only the frontend's domain; secrets only in Railway variables.
 4. **First run on production:** run every ingest job, then the indexer; check that AMFI, Groww and the Play Store accept requests from Railway's servers.

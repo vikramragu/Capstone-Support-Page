@@ -210,3 +210,26 @@ def test_fund_name_with_allocation_is_not_a_detail_question():
 )
 def test_ambiguous_withdrawal_is_clarified(text, intent):  # RT-11a
     assert apply_safety_nets(Route(intent="how_to"), text).intent == intent
+
+
+def test_general_process_questions_and_own_ipo_questions_are_how_to():
+    """Found by the phase 6 evaluation (how-07, how-20, how-21)."""
+    r = apply_safety_nets(
+        Route(intent="fund_fact", facts=["nav"]), "Which day's NAV do I get when I redeem a mutual fund?"
+    )
+    assert r.intent == "how_to"
+    # a fact with no fund and no process word still asks which fund (RT-13)
+    assert (
+        apply_safety_nets(Route(intent="fund_fact", facts=["exit_load"]), "What is the exit load?").intent
+        == "fund_fact"
+    )
+    # a named fund stays a fund fact
+    named = Route(intent="fund_fact", funds=["mid cap"], facts=["exit_load"])
+    assert apply_safety_nets(named, "exit load if I redeem mid cap early").intent == "fund_fact"
+    for q in [
+        "Where can I check my IPO allotment status?",
+        "I didn't get the IPO allotment, when will my blocked money be released?",
+    ]:
+        assert apply_safety_nets(Route(intent="stock_or_ipo_details"), q).intent == "how_to", q
+    for q in ["What is the GMP of the upcoming Tata IPO?", "What are the allotment chances for the Tata IPO?"]:
+        assert apply_safety_nets(Route(intent="stock_or_ipo_details"), q).intent == "stock_or_ipo_details", q

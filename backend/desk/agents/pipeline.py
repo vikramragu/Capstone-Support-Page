@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
 import sqlalchemy as sa
@@ -98,7 +98,7 @@ class Desk:
 
         # IN-03: the same message again within the window gets the earlier reply, no model calls.
         if prev and prev.reply_id and normalise(prev.text_redacted) == normalise(str(text)):
-            if datetime.now(UTC) - prev.created_at < timedelta(seconds=self.settings.repeat_window_seconds):
+            if prev.age < timedelta(seconds=self.settings.repeat_window_seconds):
                 return self._stored(prev.reply_id, repeated=True)
 
         # PII-09: personal data split across two messages.
@@ -255,6 +255,8 @@ class Desk:
                     questions.c.scheme_code,
                     questions.c.created_at,
                     replies.c.id.label("reply_id"),
+                    # age by the database's own clock, so app and database clock skew can't matter
+                    (sa.func.now() - questions.c.created_at).label("age"),
                 )
                 .outerjoin(replies, replies.c.question_id == questions.c.id)
                 .where(questions.c.session_id == session_id)

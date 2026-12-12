@@ -49,6 +49,8 @@ select = ["E", "F", "I", "B", "UP"]
 # Prompts are long natural-language strings; generic helpers keep TypeVar for readability.
 "backend/desk/agents/*.py" = ["E501", "UP047"]
 "backend/desk/weekly/*.py" = ["E501"]  # prompts
+"backend/desk/evals/*.py" = ["E501"]  # planted replies and case tables
+"jobs/eval.py" = ["E501"]
 "backend/tests/*.py" = ["E501"]  # long sample sentences
 "jobs/check_*.py" = ["E501"]
 
