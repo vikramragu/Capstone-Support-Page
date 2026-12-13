@@ -1,0 +1,18 @@
+# Never send secrets, local data or build output to the image
+.env
+.env.*
+*.pem
+*.key
+token.json
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+frontend
+docs
+infra
+data
+*.log
+.DS_Store

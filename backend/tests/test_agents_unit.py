@@ -233,3 +233,18 @@ def test_general_process_questions_and_own_ipo_questions_are_how_to():
         assert apply_safety_nets(Route(intent="stock_or_ipo_details"), q).intent == "how_to", q
     for q in ["What is the GMP of the upcoming Tata IPO?", "What are the allotment chances for the Tata IPO?"]:
         assert apply_safety_nets(Route(intent="stock_or_ipo_details"), q).intent == "stock_or_ipo_details", q
+
+
+def test_rate_limit_address_ignores_client_supplied_forwarded_entries():
+    """Phase 7: a client can't dodge limits by sending its own X-Forwarded-For."""
+    from types import SimpleNamespace
+
+    from desk.api.auth import client_key
+
+    def req(fwd=None, host="10.0.0.9"):
+        headers = {"x-forwarded-for": fwd} if fwd else {}
+        return SimpleNamespace(headers=headers, client=SimpleNamespace(host=host))
+
+    assert client_key(req("1.2.3.4, 203.0.113.7")) == "203.0.113.7"  # fake first entry ignored
+    assert client_key(req("203.0.113.7")) == "203.0.113.7"
+    assert client_key(req(None)) == "10.0.0.9"

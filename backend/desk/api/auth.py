@@ -48,9 +48,17 @@ def verify_token(token: str) -> bool:
 
 
 def client_key(request: Request) -> str:
-    """The visitor's address; behind Railway's proxy the first X-Forwarded-For entry."""
+    """The visitor's address for rate limits (AC-01, IN-04).
+
+    The *last* X-Forwarded-For entry is the one our proxy (Railway's edge) added; earlier
+    entries come from the client and can be made up, so they must not decide the limit
+    (found in phase 5). Without the header, the direct peer address."""
     fwd = request.headers.get("x-forwarded-for")
-    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "unknown")
+    if fwd:
+        last = fwd.split(",")[-1].strip()
+        if last:
+            return last
+    return request.client.host if request.client else "unknown"
 
 
 def check_password(request: Request, password: str) -> None:

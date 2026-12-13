@@ -6,7 +6,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +17,15 @@ class Settings(BaseSettings):
 
     # Postgres (source of truth)
     database_url: str = "postgresql+psycopg://desk:desk@127.0.0.1:5433/desk"
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, v: str) -> str:
+        """Railway gives postgresql://...; SQLAlchemy needs the psycopg 3 driver named."""
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix) :]
+        return v
 
     # Qdrant (vectors). The backend uses only the read-only key; jobs use the admin key.
     qdrant_url: str = "http://127.0.0.1:6333"
