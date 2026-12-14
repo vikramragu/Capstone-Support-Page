@@ -9,7 +9,7 @@ Secrets go only into Railway's and Cloudflare's variable settings, never into th
 | Service | Where | Built from | Start command | Network |
 |---|---|---|---|---|
 | `backend` | Railway | This repo (`Dockerfile`) | The image's default: migrations, then the API | **Public domain** (the frontend calls it) |
-| `postgres` | Railway | Railway's Postgres database | — | Private only (a public TCP proxy only while copying the data, then removed) |
+| `Postgres` | Railway | Railway's Postgres database (version 18; the local 17 dump restores into it) | — | Private only (the data was copied in through an SSH tunnel) |
 | `qdrant` | Railway | Docker image `qdrant/qdrant:v1.20.3`, volume at `/qdrant/storage` | Image default | **Private only** (no public domain) |
 | `mcp-server` | Railway | The `vikramragu/Mail-Docs-MCP-Server` repo | See below | Private only |
 | `jobs-indexer` | Railway cron, every 5 minutes (`*/5 * * * *`) | This repo (`Dockerfile`) | `python -m jobs.scheduled indexer` | Private only |
@@ -21,11 +21,11 @@ The jobs groups: `indexer` adds new questions, trusted answers and explainers to
 
 ## Variables
 
-Set these in each Railway service. `${{postgres.DATABASE_URL}}` is Railway's reference syntax: it copies the value from the `postgres` service. New values for every secret (don't reuse the local ones).
+Set these in each Railway service. `${{Postgres.DATABASE_URL}}` is Railway's reference syntax: it copies the value from the `Postgres` service. New values for every secret (don't reuse the local ones).
 
 | Variable | backend | jobs-* | qdrant | mcp-server |
 |---|---|---|---|---|
-| `DATABASE_URL` = `${{postgres.DATABASE_URL}}` | ✓ | ✓ | | |
+| `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` | ✓ | ✓ | | |
 | `QDRANT_URL` = `http://qdrant.railway.internal:6333` | ✓ | ✓ | | |
 | `QDRANT_READ_ONLY_API_KEY` (new random) | ✓ | ✓ | as `QDRANT__SERVICE__READ_ONLY_API_KEY` | |
 | `QDRANT_API_KEY` (new random, admin) | | ✓ | as `QDRANT__SERVICE__API_KEY` | |
@@ -52,8 +52,10 @@ While the Google OAuth app is in Testing, the sign-in expires after 7 days: run 
 
 ## Order of setup
 
-1. **Railway project:** add `postgres` (Railway's Postgres) and `qdrant` (Docker image, volume, its two keys and host). Generate the random secrets.
-2. **Copy the database:** enable Postgres's public TCP proxy, put its address in the local `.env` as `RAILWAY_DATABASE_PUBLIC_URL`, run `scripts/copy_database.sh`, then remove the proxy.
+Put every service in the **same region**, close to the users: Southeast Asia (Singapore) for investors in India.
+
+1. **Railway project:** add `Postgres` (Railway's Postgres, keep its name) and `qdrant` (Docker image, volume, its two keys and host). Generate the random secrets.
+2. **Copy the database through an SSH tunnel** (Postgres never gets a public address): install the Railway CLI and `libpq` (`brew install railway libpq`), `railway login`, `railway link`, register your public SSH key (`railway ssh keys add --key ~/.ssh/<key>.pub`), then open the tunnel with `railway connect Postgres --tunnel-only --port 55432`. Dump the local database with `pg_dump -Fc --no-owner --no-privileges`, restore it with `pg_restore --no-owner --no-privileges -d <tunnel URL>`, compare row counts, and close the tunnel (Ctrl+C). Done 14 Dec 2026: every table matched. (`scripts/copy_database.sh` does the same through a temporary public TCP proxy instead, if a tunnel isn't possible.)
 3. **Backend:** deploy from this repo; it runs the migrations and starts. Generate its public domain.
 4. **Jobs:** three cron services from this repo with the start commands and schedules above. Within 5 minutes `jobs-indexer` rebuilds Qdrant from the copied database.
 5. **MCP server:** deploy from its repo with the variables and start command above.

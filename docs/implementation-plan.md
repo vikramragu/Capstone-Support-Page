@@ -379,8 +379,9 @@ Continuous evaluation: `jobs.eval --suite smoke` (15 questions) is the daily run
 
 **Open items to address at the end** (found in phase 5, 9 Dec 2026; kept as known limits until then):
 - **Who did what:** one shared staff password, so approvals and edits record "staff", not a name.
+  - **Planned fix (decided 14 Dec 2026): Cloudflare Access with Google sign-in** in front of the staff area (`/staff` and the `/staff/*` API). Staff sign in with their own Google account and only allowed emails get in (free up to 50 users). The backend reads the signed-in email from Cloudflare's verified header, records it on every approval and edit, and checks Cloudflare's token so the staff API can't be reached around it. This removes the shared `STAFF_PASSWORD` and our own staff token, and fixes the next item too.
 - **Rate limits are kept in memory:** they reset on restart and count per server process (fine with one process).
-- **A staff token can't be revoked early:** only by changing `STAFF_TOKEN_SECRET`, which signs everyone out; tokens expire after 12 hours.
+- **A staff token can't be revoked early:** only by changing `STAFF_TOKEN_SECRET`, which signs everyone out; tokens expire after 12 hours. (Solved by Cloudflare Access above: removing a person's email revokes their access.)
 
 **Produces:** final evaluation report and demo script.
 
