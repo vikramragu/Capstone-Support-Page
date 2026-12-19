@@ -210,6 +210,7 @@ they never become trusted answers or reach the pulse. Each case carries its id f
 | Reviewer Agent | 10/10 planted bad replies caught, no false flags |
 | Retrieval tuning | Overlap 80 and threshold 0.55 measured best |
 
+The full report, with every question, expected outcome and reply, is in [EVALS.md](EVALS.md).
 The staff **Evaluation** page shows these, a report per agent with its trend, failing cases
 and live metrics from real traffic. Design: [docs/architecture.md §11.3](docs/architecture.md).
 
@@ -356,6 +357,8 @@ docs/              problem statement, architecture, plan, edge cases, research, 
 | [data-storage-and-retrieval.md](docs/data-storage-and-retrieval.md) | What is stored where, and how it is found |
 | [research.md](docs/research.md) | Data sources and the checks behind them |
 | [deployment.md](docs/deployment.md) | Railway and Cloudflare Pages, step by step |
+| [EVALS.md](EVALS.md) | Evals report: golden dataset, adversarial tests and scores |
+| [SOURCES.md](SOURCES.md) | Source manifest: every official URL used (202) |
 
 ## Limitations
 
@@ -366,4 +369,5 @@ docs/              problem statement, architecture, plan, edge cases, research, 
 - One shared staff password: actions record "staff", not a name.
 - While the Google OAuth app is in Testing, the Google sign-in for Docs and Gmail must be
   renewed every 7 days.
-- Free model tiers allow about 140 questions a day.
+- Groq's free tier allows 100 requests a day to `gpt-oss-20b`, which each question uses 2 to 3
+  times: about 40 questions a day. A full evaluation run needs the paid Developer tier.
