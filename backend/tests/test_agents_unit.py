@@ -235,16 +235,27 @@ def test_general_process_questions_and_own_ipo_questions_are_how_to():
         assert apply_safety_nets(Route(intent="stock_or_ipo_details"), q).intent == "stock_or_ipo_details", q
 
 
-def test_rate_limit_address_ignores_client_supplied_forwarded_entries():
-    """Phase 7: a client can't dodge limits by sending its own X-Forwarded-For."""
+def test_rate_limit_address_is_the_proxy_resolved_client():
+    """Phase 7: the limit key is the address uvicorn resolved (Railway puts the real
+    visitor first); the header's changing last hop must not split one visitor into many."""
     from types import SimpleNamespace
 
     from desk.api.auth import client_key
 
-    def req(fwd=None, host="10.0.0.9"):
+    def req(fwd=None, host="203.0.113.7"):
         headers = {"x-forwarded-for": fwd} if fwd else {}
         return SimpleNamespace(headers=headers, client=SimpleNamespace(host=host))
 
-    assert client_key(req("1.2.3.4, 203.0.113.7")) == "203.0.113.7"  # fake first entry ignored
-    assert client_key(req("203.0.113.7")) == "203.0.113.7"
-    assert client_key(req(None)) == "10.0.0.9"
+    hops = [client_key(req(f"203.0.113.7, 100.64.0.{i}")) for i in range(5)]
+    assert set(hops) == {"203.0.113.7"}  # one visitor, one key, whatever the last hop
+    assert client_key(req(None)) == "203.0.113.7"
+    assert client_key(SimpleNamespace(headers={}, client=None)) == "unknown"
+
+
+def test_proxy_headers_take_the_first_forwarded_address():
+    """With --forwarded-allow-ips '*', uvicorn uses the first X-Forwarded-For entry,
+    which is where Railway's edge puts the real visitor."""
+    from uvicorn.middleware.proxy_headers import _TrustedHosts
+
+    host, _ = _TrustedHosts("*").get_trusted_client_address("203.0.113.7, 100.64.0.3")
+    assert host == "203.0.113.7"
