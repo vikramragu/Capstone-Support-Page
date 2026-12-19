@@ -69,15 +69,11 @@ def test_reviews_job_drops_names_redacts_and_reruns_cleanly(engine):
 
     with engine.begin() as c:
         c.execute(sa.delete(reviews).where(reviews.c.review_id.in_(ids)))
-    known = set()
-    with engine.connect() as c:
-        known = {r.review_id for r in c.execute(sa.select(reviews.c.review_id).limit(1))}
     try:
         first = reviews_job.run(engine, fetch_page=fake_fetch, seed_days=28)
         with engine.connect() as c:
             stored = {r.review_id: r for r in c.execute(sa.select(reviews).where(reviews.c.review_id.in_(ids)))}
-        if not known:  # on an empty table the 60-day-old review is outside the seed window
-            assert ids[2] not in stored
+        assert ids[2] not in stored  # the 60-day-old review is outside the window
         row = stored[ids[0]]
         assert "9876543210" not in row.content_redacted and "ABCPE1234F" not in row.content_redacted
         assert "[PHONE]" in row.content_redacted and "[PAN]" in row.content_redacted
@@ -92,4 +88,40 @@ def test_reviews_job_drops_names_redacts_and_reruns_cleanly(engine):
             c.execute(sa.delete(reviews).where(reviews.c.review_id.in_(ids)))
             c.execute(
                 sa.delete(job_runs).where(job_runs.c.job == "reviews", job_runs.c.summary["fetched"].astext == "3")
+            )
+
+
+def test_reviews_job_reads_past_an_edited_old_review(engine):
+    """Phase 7: an old review edited today comes first in Play Store's newest order.
+    The job must skip it and keep going, or the days after it are never fetched."""
+    t0 = datetime.now(UTC)
+    ids = [f"test-edited-{i}" for i in range(3)]
+
+    def item(i, at):
+        return {"reviewId": ids[i], "userName": "x", "userImage": "", "at": at, "content": f"review {i} words here",
+                "score": 3, "thumbsUpCount": 0, "reviewCreatedVersion": None}  # fmt: skip
+
+    reviews_job.PAGE_GAP_SECONDS = 0
+    with engine.begin() as c:
+        c.execute(sa.delete(reviews).where(reviews.c.review_id.in_(ids)))
+        c.execute(  # stored weeks ago; edited today, so Play Store shows it near the top
+            sa.insert(reviews).values(
+                review_id=ids[0], content_redacted="old", review_at=t0 - timedelta(days=25), word_count=1, fetched_at=t0
+            )  # fmt: skip
+        )
+    pages = {None: ([item(1, t0), item(0, t0 - timedelta(hours=1))], "p2"),
+             "p2": ([item(2, t0 - timedelta(days=3)), item(2, t0 - timedelta(days=40))], None)}  # fmt: skip
+    try:
+        out = reviews_job.run(engine, fetch_page=lambda tok: pages[tok], seed_days=28)
+        with engine.connect() as c:
+            stored = {
+                r.review_id for r in c.execute(sa.select(reviews.c.review_id).where(reviews.c.review_id.in_(ids)))
+            }
+        assert {ids[1], ids[2]} <= stored  # the review after the edited one is fetched too
+        assert out["stop"] == "reached_window_start"
+    finally:
+        with engine.begin() as c:
+            c.execute(sa.delete(reviews).where(reviews.c.review_id.in_(ids)))
+            c.execute(
+                sa.delete(job_runs).where(job_runs.c.job == "reviews", job_runs.c.summary["fetched"].astext == "4")
             )
