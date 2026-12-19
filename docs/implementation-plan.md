@@ -330,7 +330,7 @@ What the evaluation found and fixed (recorded in architecture.md 11.3):
 - **The repeat block (IN-03) measured time with two clocks:** Docker's clock fell 108 seconds behind after the Mac slept, so repeats weren't caught. The age is now measured by the database alone.
 - **The test cases themselves:** several accepted too few pages (the cited pages fully supported the answers), and "Why was my withdrawal rejected?" correctly gets the agreed clarifying question (RT-11a).
 
-Continuous evaluation: `jobs.eval --suite smoke` (15 questions) is the daily run, scheduled as a Railway cron service in phase 7; the Evaluation page also shows live metrics from real traffic over the last 7 days, and rejected replies join the regression set automatically.
+Continuous evaluation: `jobs.eval --suite smoke` (15 questions) was planned as a daily Railway cron service in phase 7; it is run by hand instead (no daily service, decided 17 Dec 2026). The Evaluation page also shows live metrics from real traffic over the last 7 days, and rejected replies join the regression set automatically.
 
 ---
 
@@ -354,6 +354,31 @@ Continuous evaluation: `jobs.eval --suite smoke` (15 questions) is the daily run
 **Produces:** live URLs for the chat and the staff area.
 
 **Exit check:** both loops work end to end on the live site; Qdrant is not reachable from the internet.
+
+**Status: done 19 Dec 2026.** The site is live at `https://capstone-support-page.pages.dev` (Cloudflare Pages), and the backend at `https://capstone-backend-production-bbd14244.up.railway.app` (Railway, Southeast Asia). How it is set up is in [deployment.md](deployment.md). 173 backend tests pass.
+
+| Check | Result |
+|---|---|
+| Health | Postgres and Qdrant ok |
+| Private services | Only the backend has a public domain; Postgres, Qdrant, the MCP server and the jobs have none |
+| Staff area | Every staff endpoint answers 401 without a token; sign-in works on the live site |
+| Rate limits | The 6th wrong password in a minute gets 429, also with a made-up `X-Forwarded-For` |
+| CORS and headers | Only the Pages address is allowed; the security headers, with `connect-src` limited to the backend, are live |
+| Response loop | A fund fact, a how-to and an advice question answered on the live site, with sources |
+| Weekly loop | `jobs-weekly` ran on Railway (week of 7 Dec: 828 reviews, 5 themes); the Doc, Gmail and explainer approvals ran through the MCP server, and the Doc and the draft were checked by hand |
+| Smoke evaluation | 15 of 15, run inside the backend container (`railway ssh`) |
+| Sources from Railway | AMFI (expense ratios), Groww (facts, pricing, help pages) and the Play Store all accept requests from Railway |
+
+Decisions (17 Dec 2026): no daily service, to keep running costs down; NAVs and the smoke evaluation are run by hand when needed. The indexer runs every 10 hours while the site is idle, and is set to every 15 minutes before a demo. The frontend is on Cloudflare Pages, not Workers.
+
+What deploying found and fixed:
+- **The rate limits never applied on Railway.** The phase 5 fix read the *last* `X-Forwarded-For` entry, but Railway's edge puts the real visitor first and then adds its own internal address, which changes on every request, so every request looked like a new visitor (16 wrong passwords, none blocked). The limit key is now the address uvicorn already takes from the first entry; Railway replaces any `X-Forwarded-For` a visitor sends, so it can't be faked.
+- **The review fetch left a hole of missing days.** It stopped at the first review it already had, but Play Store lists an edited old review at the top with a new date: an edited November review stopped the fetch on 17 Dec, so 7 to 16 Dec were never fetched and the pulse failed with no reviews. Every run now reads back 28 days and skips reviews it has, so a missed week fills itself in.
+- **`jobs-weekly` needs the Qdrant read-only key too:** the explainer step searches the help pages with the read-only client. Added as a reference to the backend's key.
+- **The Reviewer waited 15 seconds on most replies.** `gemini-3.8-flash` took 38 s even for a one-word reply from Railway, so every check timed out and fell back to `gemini-3.5-flash-lite` (0.7 s); the database showed the fallback did every review for 3 days. `GEMINI_MODEL` is now `gemini-3.5-flash-lite` on Railway; a how-to reply went from about 17.5 s to 4 s.
+- **Railway shows a cron run as "Running" after it has ended**, and as "Crashed" when the job exits with a failure code. The logs show when it really ended.
+
+Still to do: the cost check after a week (task 6), and the 7-day Google sign-in renewal while the OAuth app is in Testing (deployment.md).
 
 ---
 

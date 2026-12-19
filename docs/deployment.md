@@ -26,11 +26,12 @@ Set these in each Railway service. `${{Postgres.DATABASE_URL}}` is Railway's ref
 |---|---|---|---|---|
 | `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` | ✓ | ✓ | | |
 | `QDRANT_URL` = `http://qdrant.railway.internal:6333` | ✓ | ✓ | | |
-| `QDRANT_READ_ONLY_API_KEY` (new random) | ✓ | | as `QDRANT__SERVICE__READ_ONLY_API_KEY` | |
+| `QDRANT_READ_ONLY_API_KEY` (new random) | ✓ | weekly only, as `${{Capstone-backend.QDRANT_READ_ONLY_API_KEY}}` (the explainer step searches with it) | as `QDRANT__SERVICE__READ_ONLY_API_KEY` | |
 | `QDRANT_API_KEY` (new random, admin) | | ✓ as `${{qdrant.QDRANT__SERVICE__API_KEY}}` | as `QDRANT__SERVICE__API_KEY` | |
 | `QDRANT__SERVICE__HOST` = `::` | | | ✓ | |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | ✓ | ✓ as `${{Capstone-backend.…}}` | | |
 | `GROQ_API_KEY`, `GEMINI_API_KEY` | ✓ | weekly only, as `${{Capstone-backend.…}}` | | |
+| `GEMINI_MODEL` = `gemini-3.5-flash-lite` | ✓ | weekly only, as `${{Capstone-backend.GEMINI_MODEL}}` | | |
 | `STAFF_PASSWORD` (a real one), `STAFF_TOKEN_SECRET` (new, 64 random characters) | ✓ | | | |
 | `CHAT_PUBLIC` = `true` | ✓ | | | |
 | `CORS_ORIGINS` = `["https://<your project>.pages.dev"]` | ✓ | | | |
@@ -64,5 +65,14 @@ Put every service in the **same region**, close to the users: Southeast Asia (Si
 - Qdrant is not reachable from the internet (no public domain; a request to it from outside fails).
 - The chat answers a fund fact and a how-to question on the live site; the staff area needs the password.
 - Rate limits use the visitor's real address: a request with a made-up `X-Forwarded-For` is still limited.
-- The weekly loop: run `jobs-weekly` once, approve the Doc and Gmail items, and check the Doc and the draft.
-- The Evaluation page shows the daily smoke run after its first scheduled run.
+- The weekly loop: click **Run now** on `jobs-weekly` (Cron Runs tab), approve the Doc and Gmail items, and check the Doc and the draft.
+- The smoke evaluation, run by hand inside the backend container: `railway ssh --service Capstone-backend -- sh -c 'cd /app && python -m jobs.eval --suite smoke'`. The Evaluation page then shows the run.
+
+Done 19 Dec 2026; the results are in [implementation-plan.md](implementation-plan.md) phase 7.
+
+## Things to know on Railway
+
+- **Changes are staged** until you click **Deploy** in the purple bar; a variable or schedule that isn't deployed has no effect. `railway status --json` shows the live cron schedules.
+- **To run a cron job now,** use **Run now** on its Cron Runs tab instead of changing the schedule.
+- **A run can show "Running" after it has ended,** and **"Crashed" when the job exits with a failure code** (the jobs do this on purpose when a step fails). The logs (`railway logs --service <name>`) show when it really ended and why.
+- **`GEMINI_MODEL`:** `gemini-3.8-flash` answered in about 38 s from Railway (19 Dec 2026), longer than the 15-second timeout, so every review waited and then used the fallback. The fast model is set as the main one; check again before switching back.
