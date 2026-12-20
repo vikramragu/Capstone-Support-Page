@@ -53,16 +53,18 @@ investors keep asking.
 ```mermaid
 flowchart LR
     V["Investor<br/>Ask the Agent"]
-    S["Staff<br/>sign-in"]
+    S["Staff"]
 
-    subgraph CF["Cloudflare Pages"]
-        FE["React app<br/>chat · staff area"]
+    subgraph CF["Cloudflare"]
+        FE["Pages: React app<br/>chat · staff area"]
+        ACC["Access<br/>email + one-time code"]
+        FN["Pages Function<br/>/api/staff pass-through"]
     end
 
     subgraph RW["Railway (private network)"]
         API["FastAPI backend<br/>harness + agents"]
-        JOBS["Cron jobs<br/>indexer · daily · weekly"]
-        PG[("Postgres<br/>facts · replies · pulses · evals")]
+        JOBS["Cron jobs<br/>indexer · weekly"]
+        PG[("Postgres<br/>facts · replies · pulses ·<br/>evals · staff team")]
         QD[("Qdrant<br/>help pages · explainers ·<br/>trusted answers · questions")]
         MCP["Mail-Docs-MCP-Server"]
     end
@@ -74,8 +76,10 @@ flowchart LR
     GW["Google Doc ·<br/>Gmail draft"]
 
     V --> FE
-    S --> FE
-    FE -- "HTTPS, streamed replies" --> API
+    S --> ACC --> FE
+    FE -- "chat: HTTPS, streamed replies" --> API
+    FE -- "staff calls" --> FN
+    FN -- "signed Access token,<br/>checked by the backend" --> API
     API --> PG
     API -- "read-only key" --> QD
     API -- "redacted text only" --> GROQ
@@ -155,7 +159,7 @@ pulse.
 | **Orchestrator** | Groq `openai/gpt-oss-20b` | Reads the message (English or Hinglish) and fills a fixed form: intent, funds, facts, plan, an English search query | Checks the answer, applies safety rules (advice words, unclear withdrawals, own IPO questions), picks the route |
 | **Agentic RAG** | Groq `gpt-oss-20b` + Cloudflare `bge-m3` | Judges whether the evidence answers the question, and rewrites the search if not | Searches approved answers first, then help pages; drops weak matches (score gate 0.55); at most 2 retries, 3 rounds, 6 tool calls |
 | **Customer Response Agent** | Groq `openai/gpt-oss-120b` | Writes ≤ 3 sentences from the evidence and picks the citation | Fund facts skip it: the reply is built from the database row |
-| **Reviewer Agent** | Code + Gemini (`gemini-3.8-flash`, fallback `gemini-3.5-flash-lite`) | Checks for advice, comparisons, returns, unsupported claims, mixed products | Checks PII, length, links, the citation's domain, and that every number is in the evidence; one rewrite, then a safe "not covered" and a flag; fails closed if Gemini is down |
+| **Reviewer Agent** | Code + Gemini (`gemini-3.5-flash-lite` on Railway; code default `gemini-3.8-flash`) | Checks for advice, comparisons, returns, unsupported claims, mixed products | Checks PII, length, links, the citation's domain, and that every number is in the evidence; one rewrite, then a safe "not covered" and a flag; fails closed if Gemini is down |
 | **Weekly Pulse Agent** | Groq `gpt-oss-120b` | Names clusters, merges themes, writes the headline and actions, picks quotes by number | Counts, filters, clusters, inserts quotes word for word, enforces the 250-word cap, creates the approvals |
 
 The harness around them is a fixed pipeline: agents never choose the next step. Budgets,
@@ -246,8 +250,8 @@ uv run uvicorn desk.api.main:app --reload                             # API on h
 cd frontend && npm install && npm run dev                             # app on http://localhost:5173
 ```
 
-The chat is at `http://localhost:5173`; the staff area at `/staff` (password from
-`STAFF_PASSWORD`).
+The chat is at `http://localhost:5173`; the staff area at `/staff` (locally with the
+password from `STAFF_PASSWORD`; on the live site with your email and a one-time code).
 
 **Google Docs and Gmail (optional).** Approving the Doc and Gmail items needs the
 [MCP server](https://github.com/vikramragu/Mail-Docs-MCP-Server) running:
@@ -276,12 +280,17 @@ Settings come from environment variables or `.env` (gitignored; see
 | `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_READ_ONLY_API_KEY` | Qdrant; the backend uses only the read-only key, jobs the admin key |
 | `GROQ_API_KEY`, `GEMINI_API_KEY` | Model providers |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Embeddings |
-| `STAFF_PASSWORD`, `STAFF_TOKEN_SECRET` | Staff sign-in; tokens are signed and last 12 hours |
+| `STAFF_AUTH` | `cloudflare` (email and one-time code through Cloudflare Access, used live) or `password` (local and fallback) |
+| `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | Cloudflare Access: your team's address and the staff application's AUD tag, used to check its signed token |
+| `STAFF_OWNER` | The email that is always an admin on the Team page |
+| `STAFF_PASSWORD`, `STAFF_TOKEN_SECRET` | Password sign-in (`STAFF_AUTH=password`); tokens are signed and last 12 hours |
+| `CHAT_MAX_CONCURRENT` | How many questions are answered at the same time (default 4); more get "busy, try again" |
 | `CHAT_PUBLIC` | `true`: anyone can chat; `false`: staff only |
 | `CORS_ORIGINS` | The frontend's address |
 | `MCP_URL`, `MCP_AUTH_TOKEN` | The MCP server and its bearer token |
 | `PULSE_DOC_ID`, `PULSE_EMAIL_TO` | Where approved pulses go |
 | `VITE_API_URL` (frontend) | The backend's address; the build fails without it |
+| `VITE_STAFF_AUTH`, `BACKEND_URL` (Cloudflare Pages) | `cloudflare` turns on email sign-in in the staff area; the Pages Function forwards staff calls to `BACKEND_URL` |
 
 Make a random value with `openssl rand -hex 32`.
 
@@ -319,8 +328,11 @@ run twice.
 | Service | Where |
 | --- | --- |
 | Backend (`Dockerfile`), Postgres, Qdrant (private), MCP server (private) | Railway |
-| Cron jobs: `indexer` every 5 minutes, `daily`, `weekly` (same image) | Railway |
-| Frontend (`frontend/`, `npm run build`) | Cloudflare Pages |
+| Cron jobs: `indexer` every 10 hours (every 15 minutes before a demo), `weekly` on Mondays (same image) | Railway |
+| Frontend (`frontend/`, `npm run build`) and the staff pass-through (`frontend/functions/`) | Cloudflare Pages |
+| Staff sign-in: email and one-time code, only listed emails | Cloudflare Access (Zero Trust, free plan) |
+
+Live: <https://capstone-support-page.pages.dev> (chat) and `/staff` (staff area).
 
 Step by step, with every variable per service: [docs/deployment.md](docs/deployment.md).
 
@@ -366,7 +378,9 @@ docs/              problem statement, architecture, plan, edge cases, research, 
   details. Anything else is "not covered".
 - Fund documents (KIM, SID) aren't used: HDFC's site blocks automated access, so deeper
   fund details are "not covered".
-- One shared staff password: actions record "staff", not a name.
+- Adding a staff member takes two steps: their email on the Cloudflare Access policy (so they get a
+  code) and on the Team page (their role). Future work: one list, by letting Access accept any
+  verified email or by updating the policy through Cloudflare's API.
 - While the Google OAuth app is in Testing, the Google sign-in for Docs and Gmail must be
   renewed every 7 days.
 - Groq's free tier allows 100 requests a day to `gpt-oss-20b`, which each question uses 2 to 3

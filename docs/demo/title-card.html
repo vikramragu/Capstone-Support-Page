@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Investment Support Desk: demo</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    color: #fff;
+    background: radial-gradient(ellipse at top left, #1f5a50 0%, #17463f 45%, #0f2e2a 100%);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+  }
+  .slide { display: none; max-width: 1100px; padding: 0 48px; }
+  .slide.on { display: block; }
+  .bar { width: 110px; height: 6px; border-radius: 3px; background: #5fd3b8; margin: 0 auto 44px; }
+  h1 { font-size: 84px; line-height: 1.05; margin: 0 0 22px; font-weight: 700; letter-spacing: -1px; }
+  .tags { font-size: 32px; color: #cfe9e2; margin-bottom: 48px; }
+  .tags span { margin: 0 14px; opacity: .6; }
+  .line { font-size: 27px; color: #e6f4f0; margin-bottom: 70px; }
+  .small { font-size: 19px; color: #b5d3cb; line-height: 1.7; }
+  ul { list-style: none; padding: 0; margin: 0 0 56px; font-size: 28px; line-height: 1.9; color: #e6f4f0; }
+  .arch { max-width: 1500px; }
+  .arch h2 { font-size: 46px; margin: 0 0 30px; }
+  .grid { display: grid; grid-template-columns: 1fr 1.25fr 1.35fr; gap: 26px; align-items: stretch; text-align: left; }
+  .col { display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+  .box { background: rgba(255,255,255,.07); border: 1px solid rgba(95,211,184,.45); border-radius: 12px; padding: 13px 16px; }
+  .box b { display: block; font-size: 21px; margin-bottom: 3px; }
+  .box i { font-style: normal; font-size: 15.5px; color: #b5d3cb; line-height: 1.4; display: block; }
+  .box.hl { background: rgba(95,211,184,.16); border-color: #5fd3b8; }
+  .lbl { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #5fd3b8; margin: 4px 0 -4px; }
+  .arrow { font-size: 30px; color: #5fd3b8; text-align: center; }
+  .hint { position: fixed; bottom: 14px; right: 18px; font-size: 12px; opacity: .35; }
+</style>
+</head>
+<body>
+  <div class="slide on">
+    <div class="bar"></div>
+    <h1>Investment Support Desk</h1>
+    <div class="tags">Agentic RAG<span>·</span>Investor support<span>·</span>Weekly product pulse</div>
+    <div class="line">Five-minute capstone demo of the deployed application</div>
+    <div class="small">
+      Independent educational capstone project. Not affiliated with, operated or endorsed by Groww.<br>
+      Facts from public AMFI and Groww pages; reviews from Google Play. Narration is AI-generated (Google Gemini).
+    </div>
+  </div>
+
+  <div class="slide arch">
+    <h2>How it's built</h2>
+    <div class="grid">
+      <div class="col">
+        <div class="lbl">Users</div>
+        <div class="box"><b>Investor chat</b><i>React website on Cloudflare Pages</i></div>
+        <div class="box"><b>Staff area</b><i>Review queue, weekly pulse, approvals, evaluation (behind sign-in)</i></div>
+        <div class="arrow">↓ HTTPS ↓</div>
+        <div class="box hl"><b>Backend: FastAPI</b><i>Railway · orchestrator, Agentic RAG, guards for advice and personal data</i></div>
+      </div>
+      <div class="col">
+        <div class="lbl">Private network on Railway</div>
+        <div class="box"><b>Postgres</b><i>Fund facts, help-page text, reviews, replies, approvals, evaluation results</i></div>
+        <div class="box"><b>Qdrant</b><i>Vector database: search help pages and answers by meaning</i></div>
+        <div class="box"><b>MCP server</b><i>Writes to Google Docs, makes Gmail drafts (only after approval)</i></div>
+        <div class="box"><b>Scheduled jobs</b><i>Weekly: AMFI, Groww and Play Store refresh + the pulse · Indexer: new text into Qdrant</i></div>
+      </div>
+      <div class="col">
+        <div class="lbl">AI models, called over the internet</div>
+        <div class="box"><b>Groq · gpt-oss-20b</b><i>Orchestrator (what kind of question?) and evidence check</i></div>
+        <div class="box"><b>Groq · gpt-oss-120b</b><i>Writes replies, names review themes, writes the pulse</i></div>
+        <div class="box"><b>Cloudflare Workers AI · bge-m3</b><i>Embeddings: turns text into vectors for Qdrant</i></div>
+        <div class="box"><b>Google Gemini</b><i>Independent reviewer: checks every written reply against its source</i></div>
+        <div class="box"><b>Official sources</b><i>AMFI · Groww fund, pricing and help pages · SEBI · Google Play</i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <div class="bar"></div>
+    <h1>Thank you</h1>
+    <ul>
+      <li>Live: capstone-support-page.pages.dev</li>
+      <li>Code: github.com/vikramragu/Capstone-Support-Page</li>
+      <li>Evals: 103 / 104 · Sources: 202 official URLs</li>
+    </ul>
+    <div class="small">Next: staff sign-in with Google, a paid model tier for full evaluation runs.</div>
+  </div>
+
+  <div class="hint">→ next · ← back · F fullscreen</div>
+<script>
+  const s = [...document.querySelectorAll('.slide')]; let i = 0;
+  const show = n => { s[i].classList.remove('on'); i = (n + s.length) % s.length; s[i].classList.add('on'); };
+  addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) show(i + 1);
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+    if (e.key.toLowerCase() === 'f') document.documentElement.requestFullscreen();
+  });
+</script>
+</body>
+</html>

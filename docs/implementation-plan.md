@@ -403,7 +403,7 @@ Still to do: the cost check after a week (task 6), and the 7-day Google sign-in 
    - Per-agent evaluation reports.
 
 **Open items to address at the end** (found in phase 5, 9 Dec 2026; kept as known limits until then):
-- **Who did what:** one shared staff password, so approvals and edits record "staff", not a name.
+- **Who did what:** one shared staff password, so approvals and edits record "staff", not a name. (Done 20 Dec 2026, see the status below; One-time PIN by email was chosen instead of Google.)
   - **Planned fix (decided 14 Dec 2026): Cloudflare Access with Google sign-in** in front of the staff area (`/staff` and the `/staff/*` API). Staff sign in with their own Google account and only allowed emails get in (free up to 50 users). The backend reads the signed-in email from Cloudflare's verified header, records it on every approval and edit, and checks Cloudflare's token so the staff API can't be reached around it. This removes the shared `STAFF_PASSWORD` and our own staff token, and fixes the next item too.
 - **Rate limits are kept in memory:** they reset on restart and count per server process (fine with one process).
 - **A staff token can't be revoked early:** only by changing `STAFF_TOKEN_SECRET`, which signs everyone out; tokens expire after 12 hours. (Solved by Cloudflare Access above: removing a person's email revokes their access.)
@@ -411,3 +411,19 @@ Still to do: the cost check after a week (task 6), and the 7-day Google sign-in 
 **Produces:** final evaluation report and demo script.
 
 **Exit check:** the demo runs end to end on the live site without manual fixes.
+
+**Status: in progress, 20 Dec 2026 (submission day).** Done:
+
+| Item | Result |
+|---|---|
+| Final evaluation and report | [EVALS.md](../EVALS.md): the full run of 12 Dec (103 of 104, all three brief checks), the live smoke run (15 of 15) and the live full run, which stopped at case 59 on Groq's free-tier limit (56 passed, the 3 failures were rate limits) |
+| Source manifest | [SOURCES.md](../SOURCES.md): 202 official URLs |
+| Concurrency cap (task 3) | At most `CHAT_MAX_CONCURRENT` (4) questions are answered at once; more get "busy, try again" with a Retry button |
+| Who did what (open item) | **Cloudflare Access with a one-time PIN by email** instead of the shared password (One-time PIN rather than Google, so any email provider works). A Pages Function forwards staff calls with Access's signed token; the backend verifies it (signature, audience, issuer, expiry). Approvals and reviewed replies record the email (`decided_by`, `reviewed_by`). Checked live: sign-in, an email not on the policy gets no code, the recorded email, sign-out, 401 for calls without a valid token |
+| Roles | The **Team** page (`staff_members` table): viewer, approver or admin; `STAFF_OWNER` is always an admin; a verified email not on the team sees "No access" |
+| Speed (task 2) | The reviewer now uses `gemini-3.5-flash-lite` on Railway (phase 7): a how-to reply went from about 17.5 s to 4 s |
+| Demo script | `docs/demo/demo-script.md`, with the architecture diagrams in Excalidraw |
+
+Decisions (20 Dec 2026): the Cloudflare Access policy keeps its own email list for now, so adding a person takes two steps (the policy, then the Team page). The full edge-case pass (task 3) and the performance write-up (task 1) are left: the evaluation's 104 questions already carry their edge-case ids.
+
+Future work: one staff list (let the Access policy include any verified email, or update it through Cloudflare's API from the Team page); Railway backups for Postgres and a read-only database user for browsing data; Groq's paid tier for full evaluation runs on the live system; rate limits shared across processes if the backend ever runs more than one.
