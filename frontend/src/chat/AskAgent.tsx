@@ -164,6 +164,9 @@ export default function AskAgent() {
           <div className="flex items-center gap-gutter-md">
             <Button
               icon="help"
+              // On a wide screen the first page already lists the FAQ below the question box, so the
+              // button (which shows or hides the side panel during a chat) is hidden there.
+              className={cx(empty && "lg:hidden")}
               onClick={() => (window.matchMedia("(min-width: 1024px)").matches ? setFaqOpen((v) => !v) : setSheetOpen(true))}
               aria-expanded={faqOpen}
             >
