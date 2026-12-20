@@ -1,7 +1,24 @@
-/** Backend calls. Staff calls carry the token from session storage (architecture.md 3: no
- * cookies, so sign-in works across the Cloudflare Pages and Railway domains). */
+/** Backend calls. Two staff sign-in modes (VITE_STAFF_AUTH, set at build time):
+ * - "cloudflare" (phase 8): staff calls go to /api/staff/... on this same site. Cloudflare Access
+ *   checks the visitor's email sign-in there, and a Pages Function forwards the call to the backend
+ *   with Access's signed token. No password and no token in the browser.
+ * - otherwise: staff calls go straight to the backend with the password token from session storage
+ *   (architecture.md 3). */
 
 export const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+export const CLOUDFLARE_STAFF = import.meta.env.VITE_STAFF_AUTH === "cloudflare";
+
+const isStaffPath = (path: string) => path.startsWith("/staff");
+
+/** Send the browser through Cloudflare Access's sign-in, at most once every 30 seconds
+ * (if the backend still refuses after signing in, show the error instead of looping). */
+function goToAccessSignIn(): boolean {
+  const last = Number(sessionStorage.getItem("desk.access.redirect") || 0);
+  if (Date.now() - last < 30_000) return false;
+  sessionStorage.setItem("desk.access.redirect", String(Date.now()));
+  window.location.assign(window.location.pathname.startsWith("/staff") ? window.location.pathname : "/staff");
+  return true;
+}
 
 const TOKEN_KEY = "desk.staff.token";
 
@@ -32,8 +49,9 @@ export const onSessionExpired = (fn: () => void) => {
 
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
+  const viaAccess = CLOUDFLARE_STAFF && isStaffPath(path);
   const token = session.get();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token && !viaAccess) headers.Authorization = `Bearer ${token}`;
   let body = init.body;
   if (init.json !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -41,11 +59,18 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   }
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...init, headers, body });
+    res = viaAccess
+      ? await fetch(`/api${path}`, { ...init, headers, body, credentials: "same-origin", redirect: "manual" })
+      : await fetch(`${API_URL}${path}`, { ...init, headers, body });
   } catch {
     throw new ApiError(0, "Can't reach the server. Check your connection and try again."); // FE-06
   }
-  if (res.status === 401 && path.startsWith("/staff") && path !== "/staff/login") {
+  if (viaAccess && (res.type === "opaqueredirect" || res.status === 401)) {
+    // Not signed in to Cloudflare Access, or the sign-in expired: sign in again.
+    if (goToAccessSignIn()) throw new ApiError(401, "Signing in…");
+    throw new ApiError(401, "Sign-in didn't work. Please close the tab and try again.");
+  }
+  if (res.status === 401 && isStaffPath(path) && path !== "/staff/login") {
     session.clear();
     expiredListeners.forEach((fn) => fn());
   }

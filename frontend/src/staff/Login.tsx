@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Card, Icon, cx } from "../components/ui";
-import { api, ApiError, session } from "../lib/api";
+import { api, ApiError, CLOUDFLARE_STAFF, session } from "../lib/api";
 
 export function PasswordForm({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState("");
@@ -80,6 +80,11 @@ export default function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get("next") || "/staff";
+  if (CLOUDFLARE_STAFF) {
+    // Sign-in is Cloudflare Access's email PIN page, which guards /staff itself.
+    window.location.replace(next.startsWith("/staff") ? next : "/staff");
+    return null;
+  }
   return (
     <div className="min-h-screen flex items-center justify-center p-gutter-md">
       <div className="w-full max-w-sm flex flex-col gap-gutter-md">

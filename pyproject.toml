@@ -16,6 +16,7 @@ dependencies = [
     "openpyxl>=3.1",
     "google-play-scraper>=1.2.7",
     "scikit-learn>=1.5",
+    "pyjwt[crypto]>=2.10",
 ]
 
 [dependency-groups]

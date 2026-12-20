@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { createPortal } from "react-dom";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Dialog, Icon, cx } from "../components/ui";
-import { api, onSessionExpired, session } from "../lib/api";
+import { api, CLOUDFLARE_STAFF, onSessionExpired, session } from "../lib/api";
 import { PasswordForm } from "./Login";
 
 export type StaffStatus = {
@@ -42,6 +42,15 @@ export function useStaffStatus() {
   return useQuery({ queryKey: ["staff-status"], queryFn: () => api<StaffStatus>("/staff/status"), refetchInterval: 60000 });
 }
 
+/** Who is signed in (Cloudflare Access email, or "staff" with the shared password). */
+export function useMe() {
+  return useQuery({
+    queryKey: ["staff-me"],
+    queryFn: () => api<{ email: string; can_approve: boolean; mode: string }>("/staff/me"),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export default function StaffLayout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -50,18 +59,20 @@ export default function StaffLayout() {
   const [actionsEl, setActionsEl] = useState<HTMLElement | null>(null);
   const [expired, setExpired] = useState(false);
   const status = useStaffStatus();
+  const me = useMe();
 
   useEffect(() => onSessionExpired(() => setExpired(true)), []);
   useEffect(() => {
     if (title) document.title = `${title} · Investment Support Desk`;
   }, [title]);
 
-  if (!session.get() && !expired) return <Navigate to={`/staff/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!CLOUDFLARE_STAFF && !session.get() && !expired) return <Navigate to={`/staff/login?next=${encodeURIComponent(location.pathname)}`} replace />;
 
   const signOut = () => {
     session.clear();
     qc.clear();
-    navigate("/staff/login", { replace: true });
+    if (CLOUDFLARE_STAFF) window.location.assign("/cdn-cgi/access/logout"); // ends the Cloudflare Access session
+    else navigate("/staff/login", { replace: true });
   };
   const badges = status.data?.badges;
 
@@ -124,6 +135,13 @@ export default function StaffLayout() {
             <h1 className="font-headline text-headline-md text-on-surface">{title}</h1>
             <div className="flex flex-wrap items-center gap-gutter-md">
               <div ref={setActionsEl} className="flex flex-wrap items-center gap-gutter-md" />
+              {CLOUDFLARE_STAFF && me.data && (
+                <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant" title={me.data.can_approve ? "Can approve and edit" : "Can view only"}>
+                  <Icon name="account_circle" className="text-title-md" />
+                  {me.data.email}
+                  <span className="text-label-sm">· {me.data.can_approve ? "approver" : "viewer"}</span>
+                </span>
+              )}
               <button
                 type="button"
                 onClick={signOut}

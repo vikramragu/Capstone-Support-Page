@@ -169,10 +169,10 @@ export default function AskAgent() {
             >
               FAQ
             </Button>
-            <Link to="/staff" className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant hover:text-primary">
+            <a href="/staff" className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant hover:text-primary">
               <Icon name="lock" className="text-label-lg" />
               <span className="hidden sm:inline">Staff sign-in</span>
-            </Link>
+            </a>
           </div>
         </div>
         <div className="bg-surface-container-low border-t border-outline-variant">

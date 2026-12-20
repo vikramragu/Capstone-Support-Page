@@ -73,14 +73,14 @@ def create_approvals(
     return [conn.execute(sa.insert(approvals).values(**r).returning(approvals.c.id)).scalar_one() for r in rows]
 
 
-def decide(engine: sa.Engine, approval_id: int, approve: bool, mcp_factory) -> dict[str, Any]:
+def decide(engine: sa.Engine, approval_id: int, approve: bool, mcp_factory, by: str | None = None) -> dict[str, Any]:
     """Approve (and run) or reject one pending approval. Only that approval changes."""
     now = datetime.now(UTC)
     with engine.begin() as conn:
         row = conn.execute(
             sa.update(approvals)
             .where(approvals.c.id == approval_id, approvals.c.status == "pending")
-            .values(status="approved" if approve else "rejected", decided_at=now)
+            .values(status="approved" if approve else "rejected", decided_at=now, decided_by=by)
             .returning(*approvals.c)
         ).first()
         if row is None:
@@ -96,7 +96,7 @@ def decide(engine: sa.Engine, approval_id: int, approve: bool, mcp_factory) -> d
     return _execute(engine, row, mcp_factory)
 
 
-def retry(engine: sa.Engine, approval_id: int, mcp_factory, settings=None) -> dict[str, Any]:
+def retry(engine: sa.Engine, approval_id: int, mcp_factory, settings=None, by: str | None = None) -> dict[str, Any]:
     """Run a failed approval again (for example after the Google sign-in expired).
 
     Only a failed approval can be retried, and only that one action runs. A missing doc id
@@ -109,7 +109,7 @@ def retry(engine: sa.Engine, approval_id: int, mcp_factory, settings=None) -> di
         row = conn.execute(
             sa.update(approvals)  # failed -> approved marks it as running, so a second retry gets 409
             .where(approvals.c.id == approval_id, approvals.c.status == "failed")
-            .values(status="approved", decided_at=datetime.now(UTC))
+            .values(status="approved", decided_at=datetime.now(UTC), decided_by=by)
             .returning(*approvals.c)
         ).first()
         if row is None:

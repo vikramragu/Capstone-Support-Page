@@ -314,6 +314,7 @@ approvals = sa.Table(
     ),
     sa.Column("requested_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     sa.Column("decided_at", sa.DateTime(timezone=True)),
+    sa.Column("decided_by", sa.Text, comment="Staff email from Cloudflare Access, or 'staff'"),
     sa.Column("executed_at", sa.DateTime(timezone=True)),
     sa.Column("result", JSONB),
 )
@@ -392,6 +393,7 @@ replies = sa.Table(
         "version", sa.Integer, nullable=False, server_default="1", comment="Bumped on every staff action (RQ-01)"
     ),
     sa.Column("reviewed_at", sa.DateTime(timezone=True)),
+    sa.Column("reviewed_by", sa.Text, comment="Staff email from Cloudflare Access, or 'staff'"),
     sa.Column("is_eval", sa.Boolean, nullable=False, server_default=sa.false()),
     _created(),
 )

@@ -1,5 +1,12 @@
-"""Staff sign-in (architecture.md 3): one shared password, a signed token valid for
-12 hours, sent in the Authorization header. Login is rate limited (AC-01)."""
+"""Staff sign-in (architecture.md 3). Two modes, chosen by settings.staff_auth:
+
+- "cloudflare" (phase 8): Cloudflare Access guards /staff and /api/staff on the Pages site
+  (one-time PIN by email, only listed emails). The Pages Function forwards Access's signed
+  token (Cf-Access-Jwt-Assertion); the backend checks its signature, audience, issuer and
+  expiry, and uses the email in it. Calls without a valid token, for example straight to the
+  Railway address, are refused.
+- "password" (the fallback): one shared password, a signed token valid for 12 hours, sent in
+  the Authorization header. Login is rate limited (AC-01)."""
 
 from __future__ import annotations
 
@@ -8,8 +15,11 @@ import hashlib
 import hmac
 import json
 import time
+from dataclasses import dataclass
+from functools import lru_cache
 
-from fastapi import Header, HTTPException, Request
+import jwt
+from fastapi import Depends, Header, HTTPException, Request
 
 from desk.config import get_settings
 from desk.guard.chat_guard import RateLimiter
@@ -61,6 +71,8 @@ def client_key(request: Request) -> str:
 def check_password(request: Request, password: str) -> None:
     global _login_limiter
     s = get_settings()
+    if s.staff_auth == "cloudflare":
+        raise HTTPException(400, "Sign in with your email through Cloudflare Access instead.")
     if _login_limiter is None:
         _login_limiter = RateLimiter(s.login_per_minute, 10_000)
     if not _login_limiter.allow(f"login:{client_key(request)}"):
@@ -70,9 +82,60 @@ def check_password(request: Request, password: str) -> None:
         raise HTTPException(401, "Wrong password")
 
 
-def require_staff(authorization: str | None = Header(default=None)) -> None:
+@dataclass(frozen=True)
+class StaffUser:
+    email: str
+    can_approve: bool
+
+
+@lru_cache
+def _jwks(team_domain: str) -> jwt.PyJWKClient:
+    return jwt.PyJWKClient(f"{team_domain}/cdn-cgi/access/certs", cache_keys=True, lifespan=3600)
+
+
+def verify_access_token(token: str) -> str:
+    """The email inside a valid Cloudflare Access token; raises on anything else."""
+    s = get_settings()
+    team = s.cf_access_team_domain.rstrip("/")
+    if not team or not s.cf_access_aud:
+        raise HTTPException(503, "Staff sign-in is not configured")
+    key = _jwks(team).get_signing_key_from_jwt(token).key
+    claims = jwt.decode(token, key, algorithms=["RS256"], audience=s.cf_access_aud, issuer=team)
+    email = str(claims.get("email") or "").strip().lower()
+    if not email:
+        raise jwt.InvalidTokenError("no email in the token")
+    return email
+
+
+def _can_approve(email: str) -> bool:
+    approvers = [e.strip().lower() for e in get_settings().staff_approvers if e.strip()]
+    return not approvers or email in approvers
+
+
+def require_staff(
+    authorization: str | None = Header(default=None),
+    cf_access_jwt_assertion: str | None = Header(default=None),
+) -> StaffUser:
     """FastAPI dependency for every staff endpoint (AC-03)."""
+    if get_settings().staff_auth == "cloudflare":
+        if not cf_access_jwt_assertion:
+            raise HTTPException(401, "Sign in required")
+        try:
+            email = verify_access_token(cf_access_jwt_assertion)
+        except HTTPException:
+            raise
+        except Exception as exc:  # bad signature, wrong audience, expired, unreachable keys
+            raise HTTPException(401, "Sign in again") from exc
+        return StaffUser(email=email, can_approve=_can_approve(email))
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Sign in required")
     if not verify_token(authorization.split(" ", 1)[1]):
         raise HTTPException(401, "Sign in again")  # AC-02: expired or invalid
+    return StaffUser(email="staff", can_approve=True)
+
+
+def require_approver(user: StaffUser = Depends(require_staff)) -> StaffUser:
+    """Approve, edit and reject: only emails in STAFF_APPROVERS, when that list is set."""
+    if not user.can_approve:
+        raise HTTPException(403, "You can view the staff area, but not approve or change anything.")
+    return user

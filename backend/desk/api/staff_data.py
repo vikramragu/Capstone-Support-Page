@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from desk.api.auth import require_staff
+from desk.api.auth import require_approver, require_staff
 from desk.db import get_engine
 from desk.db.schema import (
     explainers,
@@ -221,7 +221,7 @@ def _correction_source(url: str) -> str | None:
     return None
 
 
-@router.post("/flagged-facts/{check_id}/resolve")
+@router.post("/flagged-facts/{check_id}/resolve", dependencies=[Depends(require_approver)])
 def resolve_flag(check_id: int, body: Resolve) -> dict:
     """confirm: serve the current value. hide: keep it unserved ("not covered").
     correct: serve a staff-entered value, which must cite an AMFI or Groww page.
@@ -311,7 +311,7 @@ def list_suggestions() -> list:
     return [_suggestion_out(r) for r in rows]
 
 
-@router.post("/suggestions", status_code=201)
+@router.post("/suggestions", status_code=201, dependencies=[Depends(require_approver)])
 def add_suggestion(body: Suggestion) -> dict:
     text = _clean_suggestion(body.text)
     with get_engine().begin() as conn:
@@ -324,7 +324,7 @@ def add_suggestion(body: Suggestion) -> dict:
     return _suggestion_out(row)
 
 
-@router.patch("/suggestions/{suggestion_id}")
+@router.patch("/suggestions/{suggestion_id}", dependencies=[Depends(require_approver)])
 def edit_suggestion(suggestion_id: int, body: SuggestionPatch) -> dict:
     values = body.model_dump(exclude_none=True)
     if "text" in values:
@@ -343,7 +343,7 @@ def edit_suggestion(suggestion_id: int, body: SuggestionPatch) -> dict:
     return _suggestion_out(row)
 
 
-@router.post("/suggestions/order")
+@router.post("/suggestions/order", dependencies=[Depends(require_approver)])
 def reorder_suggestions(body: Order) -> list:
     """The full list of ids in the new order (hidden ones included)."""
     with get_engine().begin() as conn:
@@ -389,7 +389,7 @@ def list_gaps(reviewed: bool = False, include_eval: bool = False) -> list:
     ]
 
 
-@router.post("/gaps/{gap_id}/review")
+@router.post("/gaps/{gap_id}/review", dependencies=[Depends(require_approver)])
 def review_gap(gap_id: int, body: GapReview) -> dict:
     action = " ".join(body.action.split())
     if redact(action).found_any:

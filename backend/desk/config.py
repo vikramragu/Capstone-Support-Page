@@ -70,6 +70,13 @@ class Settings(BaseSettings):
     staff_password: SecretStr | None = None
     staff_token_secret: SecretStr | None = None
     staff_token_hours: int = 12
+    # Staff sign-in (phase 8): "password" (one shared password, the fallback) or "cloudflare"
+    # (Cloudflare Access with a one-time PIN by email; the backend verifies Access's signed token
+    # and uses the email). In "cloudflare" mode the password and its tokens are not accepted.
+    staff_auth: str = "password"
+    cf_access_team_domain: str = ""  # e.g. https://capstone-desk.cloudflareaccess.com
+    cf_access_aud: str = ""  # the Access application's Audience (AUD) tag
+    staff_approvers: list[str] = Field(default_factory=list)  # empty: every signed-in staff member may approve
     chat_public: bool = True  # Ask the Agent is public (decided 4 Dec 2026)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 

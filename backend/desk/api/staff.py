@@ -16,8 +16,9 @@ from pydantic import BaseModel, Field
 
 from desk.agents import replies as R
 from desk.agents.reviewer import _URL, count_sentences
-from desk.api.auth import check_password, issue_token, require_staff
+from desk.api.auth import StaffUser, check_password, issue_token, require_approver, require_staff
 from desk.clients.mcp import McpClient
+from desk.config import get_settings
 from desk.db import get_engine
 from desk.db.schema import (
     agent_runs,
@@ -50,6 +51,12 @@ def login(body: Login, request: Request) -> dict:
     check_password(request, body.password)
     token, exp = issue_token()
     return {"token": token, "expires_at": exp}
+
+
+@router.get("/me")
+def me(user: StaffUser = Depends(require_staff)) -> dict:
+    """Who is signed in, and whether they may approve (the staff area shows it)."""
+    return {"email": user.email, "can_approve": user.can_approve, "mode": get_settings().staff_auth}
 
 
 @router.get("/queue", dependencies=[Depends(require_staff)])
@@ -139,7 +146,7 @@ def _edit_problems(text: str) -> list[str]:
     return problems
 
 
-def _act(reply_id: str, version: int, values: dict) -> sa.Row:
+def _act(reply_id: str, version: int, values: dict, by: str) -> sa.Row:
     try:
         rid = uuid.UUID(reply_id)
     except ValueError as exc:
@@ -149,7 +156,7 @@ def _act(reply_id: str, version: int, values: dict) -> sa.Row:
         row = conn.execute(
             sa.update(replies)
             .where(replies.c.id == rid, replies.c.version == version)
-            .values(**values, version=replies.c.version + 1, reviewed_at=datetime.now(UTC))
+            .values(**values, version=replies.c.version + 1, reviewed_at=datetime.now(UTC), reviewed_by=by)
             .returning(*replies.c)
         ).first()
         if row is None:
@@ -193,22 +200,22 @@ def _out(row: sa.Row) -> dict:
     return {"reply_id": str(row.id), "status": row.review_status, "version": row.version}
 
 
-@router.post("/replies/{reply_id}/approve", dependencies=[Depends(require_staff)])
-def approve(reply_id: str, body: Action) -> dict:
-    return _out(_act(reply_id, body.version, {"review_status": "approved"}))
+@router.post("/replies/{reply_id}/approve")
+def approve(reply_id: str, body: Action, user: StaffUser = Depends(require_approver)) -> dict:
+    return _out(_act(reply_id, body.version, {"review_status": "approved"}, user.email))
 
 
-@router.post("/replies/{reply_id}/edit", dependencies=[Depends(require_staff)])
-def edit(reply_id: str, body: Edit) -> dict:
+@router.post("/replies/{reply_id}/edit")
+def edit(reply_id: str, body: Edit, user: StaffUser = Depends(require_approver)) -> dict:
     problems = _edit_problems(body.text)
     if problems:
         raise HTTPException(422, {"problems": problems})
-    return _out(_act(reply_id, body.version, {"review_status": "edited", "edited_text": body.text.strip()}))
+    return _out(_act(reply_id, body.version, {"review_status": "edited", "edited_text": body.text.strip()}, user.email))
 
 
-@router.post("/replies/{reply_id}/reject", dependencies=[Depends(require_staff)])
-def reject(reply_id: str, body: Action) -> dict:
-    return _out(_act(reply_id, body.version, {"review_status": "rejected"}))
+@router.post("/replies/{reply_id}/reject")
+def reject(reply_id: str, body: Action, user: StaffUser = Depends(require_approver)) -> dict:
+    return _out(_act(reply_id, body.version, {"review_status": "rejected"}, user.email))
 
 
 # --- weekly loop: pulse and the approval gate (phase 4) ---------------------------
@@ -405,28 +412,28 @@ def list_approvals(
     ]
 
 
-def _decide(approval_id: int, approve: bool) -> dict:
+def _decide(approval_id: int, approve: bool, by: str) -> dict:
     try:
-        return decide(get_engine(), approval_id, approve, mcp_factory=McpClient)
+        return decide(get_engine(), approval_id, approve, mcp_factory=McpClient, by=by)
     except ApprovalError as exc:
         raise HTTPException(exc.status, str(exc)) from exc
 
 
-@router.post("/approvals/{approval_id}/approve", dependencies=[Depends(require_staff)])
-def approve_action(approval_id: int) -> dict:
+@router.post("/approvals/{approval_id}/approve")
+def approve_action(approval_id: int, user: StaffUser = Depends(require_approver)) -> dict:
     """Runs this one action only (AP: approving the pulse never approves the email)."""
-    return _decide(approval_id, True)
+    return _decide(approval_id, True, user.email)
 
 
-@router.post("/approvals/{approval_id}/reject", dependencies=[Depends(require_staff)])
-def reject_action(approval_id: int) -> dict:
-    return _decide(approval_id, False)
+@router.post("/approvals/{approval_id}/reject")
+def reject_action(approval_id: int, user: StaffUser = Depends(require_approver)) -> dict:
+    return _decide(approval_id, False, user.email)
 
 
-@router.post("/approvals/{approval_id}/retry", dependencies=[Depends(require_staff)])
-def retry_action(approval_id: int) -> dict:
+@router.post("/approvals/{approval_id}/retry")
+def retry_action(approval_id: int, user: StaffUser = Depends(require_approver)) -> dict:
     """Runs a failed approval again (for example after signing in to Google again); only that action."""
     try:
-        return retry(get_engine(), approval_id, mcp_factory=McpClient)
+        return retry(get_engine(), approval_id, mcp_factory=McpClient, by=user.email)
     except ApprovalError as exc:
         raise HTTPException(exc.status, str(exc)) from exc
