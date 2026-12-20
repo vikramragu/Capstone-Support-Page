@@ -459,6 +459,17 @@ agent_runs = sa.Table(
     _created(),
 )
 
+staff_members = sa.Table(
+    "staff_members",
+    metadata,
+    sa.Column("email", sa.Text, primary_key=True, comment="Lower case, as Cloudflare Access reports it"),
+    sa.Column("role", sa.Text, nullable=False, comment="admin, approver or viewer"),
+    sa.Column("added_by", sa.Text, nullable=False),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    sa.CheckConstraint("role in ('admin', 'approver', 'viewer')", name="staff_role"),
+)
+
 eval_runs = sa.Table(
     "eval_runs",
     metadata,

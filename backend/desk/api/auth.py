@@ -19,9 +19,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import jwt
+import sqlalchemy as sa
 from fastapi import Depends, Header, HTTPException, Request
 
 from desk.config import get_settings
+from desk.db import get_engine
+from desk.db.schema import staff_members
 from desk.guard.chat_guard import RateLimiter
 
 _login_limiter: RateLimiter | None = None
@@ -82,10 +85,21 @@ def check_password(request: Request, password: str) -> None:
         raise HTTPException(401, "Wrong password")
 
 
+ROLES = ("viewer", "approver", "admin")
+
+
 @dataclass(frozen=True)
 class StaffUser:
     email: str
-    can_approve: bool
+    role: str  # viewer, approver or admin
+
+    @property
+    def can_approve(self) -> bool:
+        return self.role in ("approver", "admin")
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
 
 
 @lru_cache
@@ -107,9 +121,12 @@ def verify_access_token(token: str) -> str:
     return email
 
 
-def _can_approve(email: str) -> bool:
-    approvers = [e.strip().lower() for e in get_settings().staff_approvers if e.strip()]
-    return not approvers or email in approvers
+def role_of(email: str) -> str | None:
+    """The owner is always an admin; everyone else needs a row on the Team page."""
+    if email == get_settings().staff_owner.strip().lower():
+        return "admin"
+    with get_engine().connect() as conn:
+        return conn.execute(sa.select(staff_members.c.role).where(staff_members.c.email == email)).scalar()
 
 
 def require_staff(
@@ -126,16 +143,26 @@ def require_staff(
             raise
         except Exception as exc:  # bad signature, wrong audience, expired, unreachable keys
             raise HTTPException(401, "Sign in again") from exc
-        return StaffUser(email=email, can_approve=_can_approve(email))
+        role = role_of(email)
+        if role is None:
+            raise HTTPException(403, "Your email isn't on the staff team yet. Ask an admin to add you.")
+        return StaffUser(email=email, role=role)
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Sign in required")
     if not verify_token(authorization.split(" ", 1)[1]):
         raise HTTPException(401, "Sign in again")  # AC-02: expired or invalid
-    return StaffUser(email="staff", can_approve=True)
+    return StaffUser(email="staff", role="admin")  # the shared password has no roles
 
 
 def require_approver(user: StaffUser = Depends(require_staff)) -> StaffUser:
-    """Approve, edit and reject: only emails in STAFF_APPROVERS, when that list is set."""
+    """Approve, edit, reject and other changes: approvers and admins."""
     if not user.can_approve:
         raise HTTPException(403, "You can view the staff area, but not approve or change anything.")
+    return user
+
+
+def require_admin(user: StaffUser = Depends(require_staff)) -> StaffUser:
+    """Managing the team: admins only."""
+    if not user.is_admin:
+        raise HTTPException(403, "Only an admin can manage the team.")
     return user

@@ -15,6 +15,7 @@ const Explainers = lazy(() => import("./staff/Lists").then((m) => ({ default: m.
 const Faq = lazy(() => import("./staff/Lists").then((m) => ({ default: m.Faq })));
 const Gaps = lazy(() => import("./staff/Lists").then((m) => ({ default: m.Gaps })));
 const Evaluation = lazy(() => import("./staff/Evaluation"));
+const Team = lazy(() => import("./staff/Team"));
 
 const page = (el: ReactNode) => <Suspense fallback={<Skeleton rows={4} />}>{el}</Suspense>;
 
@@ -58,6 +59,7 @@ export const router = createBrowserRouter([
       { path: "queue", element: page(<Queue />) },
       { path: "approvals", element: page(<Approvals />) },
       { path: "sources", element: page(<Sources />) },
+      { path: "team", element: page(<Team />) },
       { path: "explainers", element: page(<Explainers />) },
       { path: "flagged", element: page(<Flagged />) },
       { path: "faq", element: page(<Faq />) },

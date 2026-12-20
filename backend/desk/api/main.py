@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from desk.api import chat, staff, staff_data
+from desk.api import chat, staff, staff_data, team
 from desk.config import get_settings
 from desk.db import get_engine
 from desk.guard.logging_filter import setup_logging
@@ -24,6 +24,7 @@ app = FastAPI(title="Investment Support Desk", version="0.1.0")
 app.include_router(chat.router)
 app.include_router(staff.router)
 app.include_router(staff_data.router)
+app.include_router(team.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,

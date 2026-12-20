@@ -76,7 +76,9 @@ class Settings(BaseSettings):
     staff_auth: str = "password"
     cf_access_team_domain: str = ""  # e.g. https://capstone-desk.cloudflareaccess.com
     cf_access_aud: str = ""  # the Access application's Audience (AUD) tag
-    staff_approvers: list[str] = Field(default_factory=list)  # empty: every signed-in staff member may approve
+    # The owner is always an admin, so the team can never be locked out. Everyone else is on the
+    # Team page (staff_members table), with the role viewer, approver or admin.
+    staff_owner: str = ""
     chat_public: bool = True  # Ask the Agent is public (decided 4 Dec 2026)
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 

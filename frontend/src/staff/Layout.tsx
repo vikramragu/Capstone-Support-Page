@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { createPortal } from "react-dom";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Dialog, Icon, cx } from "../components/ui";
-import { api, CLOUDFLARE_STAFF, onSessionExpired, session } from "../lib/api";
+import { api, ApiError, CLOUDFLARE_STAFF, onSessionExpired, session } from "../lib/api";
 import { PasswordForm } from "./Login";
 
 export type StaffStatus = {
@@ -24,6 +24,7 @@ const NAV = [
   { to: "/staff/faq", label: "FAQ", icon: "quiz" },
   { to: "/staff/gaps", label: "Gap Log", icon: "playlist_remove" },
   { to: "/staff/evaluation", label: "Evaluation", icon: "fact_check" },
+  { to: "/staff/team", label: "Team", icon: "group" },
 ];
 
 /** Pages set the top bar's title, and render optional controls (e.g. the week selector)
@@ -46,7 +47,7 @@ export function useStaffStatus() {
 export function useMe() {
   return useQuery({
     queryKey: ["staff-me"],
-    queryFn: () => api<{ email: string; can_approve: boolean; mode: string }>("/staff/me"),
+    queryFn: () => api<{ email: string; role: string; can_approve: boolean; is_admin: boolean; mode: string }>("/staff/me"),
     staleTime: 5 * 60_000,
   });
 }
@@ -75,6 +76,27 @@ export default function StaffLayout() {
     else navigate("/staff/login", { replace: true });
   };
   const badges = status.data?.badges;
+
+  if (CLOUDFLARE_STAFF && me.error instanceof ApiError && me.error.status === 403) {
+    // Signed in with a real email, but not on the Team page.
+    return (
+      <div className="min-h-screen flex items-center justify-center p-gutter-md">
+        <div className="max-w-md flex flex-col items-center gap-gutter-md text-center">
+          <Icon name="no_accounts" className="text-headline-md text-on-surface-variant" />
+          <h1 className="font-headline text-headline-md text-on-surface">No access to the staff area</h1>
+          <p className="font-body text-body-md text-on-surface-variant">{me.error.message}</p>
+          <div className="flex gap-gutter-sm">
+            <a href="/" className="px-gutter-md py-gutter-sm rounded border border-outline-variant font-label text-label-lg text-on-surface">
+              Open Ask the Agent
+            </a>
+            <button type="button" onClick={signOut} className="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+              Sign in with another email
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <HeaderContext.Provider value={{ setTitle, actionsEl }}>
@@ -139,7 +161,7 @@ export default function StaffLayout() {
                 <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant" title={me.data.can_approve ? "Can approve and edit" : "Can view only"}>
                   <Icon name="account_circle" className="text-title-md" />
                   {me.data.email}
-                  <span className="text-label-sm">· {me.data.can_approve ? "approver" : "viewer"}</span>
+                  <span className="text-label-sm">· {me.data.role}</span>
                 </span>
               )}
               <button

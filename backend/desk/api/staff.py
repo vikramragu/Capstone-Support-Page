@@ -56,7 +56,13 @@ def login(body: Login, request: Request) -> dict:
 @router.get("/me")
 def me(user: StaffUser = Depends(require_staff)) -> dict:
     """Who is signed in, and whether they may approve (the staff area shows it)."""
-    return {"email": user.email, "can_approve": user.can_approve, "mode": get_settings().staff_auth}
+    return {
+        "email": user.email,
+        "role": user.role,
+        "can_approve": user.can_approve,
+        "is_admin": user.is_admin,
+        "mode": get_settings().staff_auth,
+    }
 
 
 @router.get("/queue", dependencies=[Depends(require_staff)])
