@@ -21,6 +21,19 @@ from desk.db.schema import questions, replies
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
+BUSY_MESSAGE = "Many people are asking right now. Please try again in a moment."
+_running: threading.BoundedSemaphore | None = None
+_running_lock = threading.Lock()
+
+
+def _slots() -> threading.BoundedSemaphore:
+    """How many questions may be answered at the same time (settings.chat_max_concurrent)."""
+    global _running
+    with _running_lock:
+        if _running is None:
+            _running = threading.BoundedSemaphore(max(1, get_settings().chat_max_concurrent))
+        return _running
+
 
 class ChatRequest(BaseModel):
     session_id: str = Field(min_length=8, max_length=64)
@@ -48,6 +61,10 @@ def chat(
 ):
     _check_access(authorization)
     visitor = client_key(request)
+    slots = _slots()
+    if not slots.acquire(blocking=False):  # every slot is answering a question already
+        busy = _sse({"type": "error", "reason": "unavailable", "message": BUSY_MESSAGE})
+        return StreamingResponse(iter([busy]), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
     events: queue.Queue = queue.Queue()
 
     def run() -> None:
@@ -66,6 +83,7 @@ def chat(
         except Exception:  # never leak internals or text to the client
             events.put({"type": "error", "reason": "unavailable", "message": "Something went wrong. Please try again."})
         finally:
+            slots.release()
             events.put(None)
 
     threading.Thread(target=run, daemon=True).start()

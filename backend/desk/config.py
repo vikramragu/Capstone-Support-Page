@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     chat_max_chars: int = 1000
     chat_per_minute: int = 8
     chat_per_day: int = 60
+    # At most this many questions are answered at the same time; more get a polite "busy,
+    # try again" at once. Per-visitor limits don't stop a burst from many addresses using up
+    # the Groq quota (found in phase 5, added in phase 8).
+    chat_max_concurrent: int = 4
     repeat_window_seconds: int = 60
     login_per_minute: int = 5
 
