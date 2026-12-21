@@ -86,6 +86,20 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** Is this browser already signed in to the staff area? Used only to label the chat page's
+ * link ("Staff area" or "Staff sign-in"). With Cloudflare Access, a raw same-site request that
+ * doesn't follow redirects: signed out, Access answers with a redirect to its login page, which
+ * is simply read as "no" (going through api() would send the visitor to the login page). */
+export async function isStaffSignedIn(): Promise<boolean> {
+  if (!CLOUDFLARE_STAFF) return !!session.get();
+  try {
+    const res = await fetch("/api/staff/me", { credentials: "same-origin", redirect: "manual" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** A short, human message for an API error. */
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {

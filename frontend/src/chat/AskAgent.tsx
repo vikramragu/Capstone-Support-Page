@@ -9,7 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Banner, Button, Card, Icon, SourceChip, cx } from "../components/ui";
-import { api, ApiError, askChat, type Reply } from "../lib/api";
+import { api, ApiError, askChat, isStaffSignedIn, type Reply } from "../lib/api";
 import { fmtDate } from "../lib/format";
 
 type Suggestions = {
@@ -52,6 +52,8 @@ export default function AskAgent() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [faqOpen, setFaqOpen] = useState(true); // desktop side panel
   const [sheetOpen, setSheetOpen] = useState(false); // mobile bottom sheet
+  // "Staff area" once this browser is signed in, so staff aren't asked to "sign in" again.
+  const staff = useQuery({ queryKey: ["staff-signed-in"], queryFn: isStaffSignedIn, staleTime: 5 * 60_000, retry: false });
   const [corrections, setCorrections] = useState<Record<string, Correction>>({});
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -173,8 +175,8 @@ export default function AskAgent() {
               FAQ
             </Button>
             <a href="/staff" className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant hover:text-primary">
-              <Icon name="lock" className="text-label-lg" />
-              <span className="hidden sm:inline">Staff sign-in</span>
+              <Icon name={staff.data ? "dashboard" : "lock"} className="text-label-lg" />
+              <span className="hidden sm:inline">{staff.data ? "Staff area" : "Staff sign-in"}</span>
             </a>
           </div>
         </div>
