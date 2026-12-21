@@ -72,7 +72,12 @@ export default function StaffLayout() {
   const signOut = () => {
     session.clear();
     qc.clear();
-    if (CLOUDFLARE_STAFF) window.location.assign("/cdn-cgi/access/logout"); // ends the Cloudflare Access session
+    if (CLOUDFLARE_STAFF) {
+      // Ends the Cloudflare Access session, then Cloudflare sends the browser back to the chat
+      // (returnTo must be on this site), which shows a "signed out" note.
+      const back = `${window.location.origin}/?signed_out=1`;
+      window.location.assign(`/cdn-cgi/access/logout?returnTo=${encodeURIComponent(back)}`);
+    }
     else navigate("/staff/login", { replace: true });
   };
   const badges = status.data?.badges;

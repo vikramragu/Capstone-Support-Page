@@ -54,6 +54,11 @@ export default function AskAgent() {
   const [sheetOpen, setSheetOpen] = useState(false); // mobile bottom sheet
   // "Staff area" once this browser is signed in, so staff aren't asked to "sign in" again.
   const staff = useQuery({ queryKey: ["staff-signed-in"], queryFn: isStaffSignedIn, staleTime: 5 * 60_000, retry: false });
+  // Back here after "Sign out" in the staff area: say so once, then clean the address.
+  const [signedOut, setSignedOut] = useState(() => new URLSearchParams(window.location.search).has("signed_out"));
+  useEffect(() => {
+    if (signedOut) window.history.replaceState(null, "", window.location.pathname);
+  }, [signedOut]);
   const [corrections, setCorrections] = useState<Record<string, Correction>>({});
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -189,6 +194,13 @@ export default function AskAgent() {
           </div>
         </div>
       </header>
+      {signedOut && (
+        <div className="max-w-6xl mx-auto w-full px-gutter-md sm:px-gutter-lg pt-gutter-md">
+          <Banner tone="success" icon="logout" action={<Button variant="ghost" icon="close" onClick={() => setSignedOut(false)}>Close</Button>}>
+            You&apos;re signed out of the staff area.
+          </Banner>
+        </div>
+      )}
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-gutter-md sm:px-gutter-lg py-gutter-lg sm:py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         <section className={cx("flex flex-col gap-gutter-lg pb-28 lg:pb-0", faqOpen && !empty ? "lg:col-span-8" : "lg:col-span-12")}>
