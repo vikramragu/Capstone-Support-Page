@@ -6,9 +6,10 @@ uv run uvicorn desk.api.main:app --reload
 from __future__ import annotations
 
 import logging
+import time
 
 import sqlalchemy as sa
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from desk.api import chat, staff, staff_data, team
@@ -28,9 +29,25 @@ app.include_router(team.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
-    allow_methods=["GET", "POST", "PATCH"],  # AC-05: only the frontend's own origin is allowed
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],  # AC-05: only the frontend's own origin is allowed
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+timing = logging.getLogger("desk.timing")
+
+
+@app.middleware("http")
+async def log_timing(request: Request, call_next):
+    """One line per request with how long the backend took (phase 8: finding the slow approve).
+    Path only, never the query string or body. For the streamed chat this is the time to the
+    first byte, not to the end of the answer."""
+    start = time.perf_counter()
+    response = await call_next(request)
+    if request.url.path != "/health":
+        ms = (time.perf_counter() - start) * 1000
+        timing.info("%s %s -> %s in %.0f ms", request.method, request.url.path, response.status_code, ms)
+    return response
 
 
 @app.get("/health")
