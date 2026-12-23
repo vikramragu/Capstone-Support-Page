@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     staff_auth: str = "password"
     cf_access_team_domain: str = ""  # e.g. https://capstone-desk.cloudflareaccess.com
     cf_access_aud: str = ""  # the Access application's Audience (AUD) tag
+    # Optional (phase 8): keep Cloudflare's "Allowed staff" policy in step with the Team page, so a
+    # person is added or removed in one place. Off unless both are set. The token needs only
+    # "Access: Apps and Policies: Edit" on this account.
+    cf_access_api_token: SecretStr | None = None
+    cf_access_policy_id: str = ""
     # The owner is always an admin, so the team can never be locked out. Everyone else is on the
     # Team page (staff_members table), with the role viewer, approver or admin.
     staff_owner: str = ""

@@ -10,7 +10,18 @@ import { PageHeader, useMe } from "./Layout";
 
 type Role = "viewer" | "approver" | "admin";
 type Member = { email: string; role: Role; added_by: string; added_at: string };
-type TeamData = { owner: string | null; members: Member[]; can_manage: boolean };
+type TeamData = { owner: string | null; members: Member[]; can_manage: boolean; cloudflare_sync?: boolean };
+
+/** What happened on Cloudflare's "Allowed staff" list after an add or remove. */
+function cloudflareNote(result: string | undefined, added: boolean): [string, "success" | "error"] {
+  const done = added ? "Added to the team" : "Removed from the team";
+  if (result === "added") return [`${done}, and to Cloudflare's sign-in list`, "success"];
+  if (result === "removed") return [`${done}, and from Cloudflare's sign-in list`, "success"];
+  if (result?.startsWith("failed"))
+    return [`${done}, but Cloudflare's sign-in list wasn't updated: ${added ? "add" : "remove"} the email there by hand`, "error"];
+  if (result === "skipped") return [`${done}. Also ${added ? "add" : "remove"} the email on Cloudflare's Allowed staff policy`, "success"];
+  return [done, "success"];
+}
 
 const ROLES: { value: Role; label: string; hint: string; tone: Tone }[] = [
   { value: "viewer", label: "Viewer", hint: "Can look at everything, but not change anything", tone: "neutral" },
@@ -38,8 +49,8 @@ export default function Team() {
     onError: (e) => toast(errorText(e), "error"),
   });
   const remove = useMutation({
-    mutationFn: (email: string) => api(`/staff/team/${encodeURIComponent(email)}`, { method: "DELETE" }),
-    onSuccess: () => (toast("Removed from the team"), setRemoving(null), refresh()),
+    mutationFn: (email: string) => api<{ cloudflare?: string }>(`/staff/team/${encodeURIComponent(email)}`, { method: "DELETE" }),
+    onSuccess: (out) => (toast(...cloudflareNote(out?.cloudflare, false)), setRemoving(null), refresh()),
     onError: (e) => toast(errorText(e), "error"),
   });
 
@@ -161,9 +172,9 @@ function AddPerson({ open, onClose, onAdded }: { open: boolean; onClose: () => v
   const [role, setRole] = useState<Role>("viewer");
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const add = useMutation({
-    mutationFn: () => api("/staff/team", { method: "POST", json: { email: email.trim(), role } }),
-    onSuccess: () => {
-      toast("Added to the team");
+    mutationFn: () => api<{ cloudflare?: string }>("/staff/team", { method: "POST", json: { email: email.trim(), role } }),
+    onSuccess: (out) => {
+      toast(...cloudflareNote(out?.cloudflare, true));
       setEmail("");
       setRole("viewer");
       onAdded();

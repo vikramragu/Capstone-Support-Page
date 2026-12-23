@@ -14,6 +14,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from desk.api import cloudflare_access
 from desk.api.auth import ROLES, StaffUser, require_admin, require_staff
 from desk.config import get_settings
 from desk.db import get_engine
@@ -59,7 +60,12 @@ def team(user: StaffUser = Depends(require_staff)) -> dict:
     members = [
         {"email": r.email, "role": r.role, "added_by": r.added_by, "added_at": r.created_at.isoformat()} for r in rows
     ]
-    return {"owner": _owner() or None, "members": members, "can_manage": user.is_admin}
+    return {
+        "owner": _owner() or None,
+        "members": members,
+        "can_manage": user.is_admin,
+        "cloudflare_sync": cloudflare_access.enabled(),
+    }
 
 
 @router.post("", status_code=201)
@@ -69,7 +75,7 @@ def add(body: Member, user: StaffUser = Depends(require_admin)) -> dict:
         if conn.execute(sa.select(staff_members.c.email).where(staff_members.c.email == email)).first():
             raise HTTPException(409, "This email is already on the team. Change its role instead.")
         conn.execute(sa.insert(staff_members).values(email=email, role=role, added_by=user.email))
-    return {"email": email, "role": role}
+    return {"email": email, "role": role, "cloudflare": cloudflare_access.update(email, add=True)}
 
 
 @router.patch("/{email}")
@@ -98,4 +104,4 @@ def remove(email: str, user: StaffUser = Depends(require_admin)) -> dict:
         ).first()
     if not done:
         raise HTTPException(404, "Not on the team.")
-    return {"removed": email}
+    return {"removed": email, "cloudflare": cloudflare_access.update(email, add=False)}
