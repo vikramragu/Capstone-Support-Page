@@ -283,6 +283,7 @@ Settings come from environment variables or `.env` (gitignored; see
 | `STAFF_AUTH` | `cloudflare` (email and one-time code through Cloudflare Access, used live) or `password` (local and fallback) |
 | `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | Cloudflare Access: your team's address and the staff application's AUD tag, used to check its signed token |
 | `STAFF_OWNER` | The email that is always an admin on the Team page |
+| `CF_ACCESS_API_TOKEN`, `CF_ACCESS_POLICY_ID` | Optional: lets the Team page add and remove emails on the Cloudflare Access policy itself (token with Access: Apps and Policies, Edit) |
 | `STAFF_PASSWORD`, `STAFF_TOKEN_SECRET` | Password sign-in (`STAFF_AUTH=password`); tokens are signed and last 12 hours |
 | `CHAT_MAX_CONCURRENT` | How many questions are answered at the same time (default 4); more get "busy, try again" |
 | `CHAT_PUBLIC` | `true`: anyone can chat; `false`: staff only |
@@ -378,9 +379,9 @@ docs/              problem statement, architecture, plan, edge cases, research, 
   details. Anything else is "not covered".
 - Fund documents (KIM, SID) aren't used: HDFC's site blocks automated access, so deeper
   fund details are "not covered".
-- Adding a staff member takes two steps: their email on the Cloudflare Access policy (so they get a
-  code) and on the Team page (their role). Future work: one list, by letting Access accept any
-  verified email or by updating the policy through Cloudflare's API.
+- Staff are managed on the Team page, which also updates the Cloudflare Access policy through
+  Cloudflare's API. If that call fails (for example an expired token), the page says so and the
+  policy must be changed by hand.
 - While the Google OAuth app is in Testing, the Google sign-in for Docs and Gmail must be
   renewed every 7 days.
 - Groq's free tier allows 100 requests a day to `gpt-oss-20b`, which each question uses 2 to 3
